@@ -2,7 +2,7 @@
 
 A personal finance web app to track recurring monthly costs, import bank statements, and manage your budget per salary period.
 
-> **Language support:** The app interface is available in **English**, **Dutch (Nederlands)** and **German (Deutsch)**. Switch at any time using the EN | NL | DE buttons in the sidebar.
+> **Language support:** The app interface is available in **English**, **Dutch (Nederlands)** and **German (Deutsch)**. Switch at any time in Settings → Language.
 
 ---
 
@@ -26,19 +26,34 @@ New to Fixed Expenses? The getting started guides walk you through setting up yo
 
 ## Features
 
-- **Dashboard** — Overview of recurring costs per period with status (paid, open, expected, inactive)
-- **Deviation marking** — Rows are highlighted yellow when the debited amount deviates from the expected amount
-- **Variable costs** — Mark costs as variable to skip deviation highlighting
-- **Bank import** — CSV import from ING, ABN AMRO, Rabobank and Sparkasse with automatic format detection
-- **Auto-matching** — Transactions are matched to recurring costs based on description pattern, IBAN, name, or amount + expected day
-- **Boundary matching** — Transactions up to 20 days outside a period can still be matched to that period
-- **Periods** — Budget periods based on your salary day; auto-generated on first launch and per year
-- **Delete year** — Bulk-remove all periods and transactions for a given year from Settings
-- **Year overview** — Aggregated view across all periods in a year
-- **Year overrides** — Per-year customization of cost name, amount, category, and expected day
-- **Categories** — Group recurring costs and view the distribution in charts
-- **Charts** — Donut chart by category and bar chart comparing expected vs paid per period
-- **Three languages** — Full interface in English, Dutch and German; preference saved in browser
+- **One period at a glance** — A ring with one segment per fixed expense: debited, still to come, or asking for attention
+- **Groups that say what to do** — Needs attention, waiting for a statement, still to come, debited, skipped, switched off
+- **Gestures** — Swipe a row right to check it off, left for more; drag along the ring or the year strip; drop a CSV on the window
+- **Undo** — Nearly every action can be taken back for a few seconds
+- **Search everything** — One box (`/` or `Ctrl+K`) for fixed expenses, periods, commands and statement lines
+- **Bank import** — CSV import from ING, ABN AMRO, Rabobank and Sparkasse with automatic format detection; lines already read are skipped
+- **Auto-matching** — Debits are matched on description pattern, counter account (IBAN), name, or amount around the expected day
+- **Another amount** — Keep the new amount from this period on, or accept it only this time
+- **Candidates** — A debit that came back from an earlier period is offered as a new fixed expense
+- **Variable amounts** — Expenses that differ every month never ask for attention
+- **Periods** — Budget periods based on your salary day; made on first start and per year
+- **Year by year** — Each year keeps its own amounts; a new year starts from where the last one ended
+- **Insight** — The year in bars, the split by category and the amounts that changed
+- **Three languages** — English, Dutch and German; the choice is kept in the browser
+- **Nothing from elsewhere** — Fonts, icons and scripts all come from the app itself; no trackers
+
+---
+
+## Try it with example data
+
+```
+npm install
+npm run demo
+```
+
+Opens the app on **http://localhost:3210** with a fresh database full of made-up expenses and bank lines, and writes an
+example statement to `.demo/voorbeeld-afschrift.csv` to drop on the window. The demo database lives in `.demo/`, is
+rebuilt on every start and never touches your own data.
 
 ---
 

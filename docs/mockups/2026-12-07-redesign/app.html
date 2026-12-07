@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0A2129">
+  <title>Vaste Lasten · mockup</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-v="a" data-thema="donker">
+
+<div class="app" id="app">
+
+  <!-- Computer: zijbalk -->
+  <aside class="zijbalk" aria-label="Menu">
+    <a class="merk" href="#" data-ga="periode" aria-label="Vaste Lasten">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3.5a10.5 10.5 0 1 0 10.5 10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="22.6" cy="6.2" r="2.6" fill="var(--accent)"/></svg>
+    </a>
+    <nav class="zijbalk__nav" id="zijnav"></nav>
+    <div class="zijbalk__onder">
+      <button class="zij-knop" data-act="palet" aria-label="Zoeken en opdrachten" title="Zoeken ( / )">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      </button>
+      <button class="zij-plus" data-act="plus" aria-label="Toevoegen of importeren" title="Toevoegen ( N ) of importeren ( I )">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Telefoon: band -->
+  <header class="band">
+    <a class="merk" href="#" data-ga="periode">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3.5a10.5 10.5 0 1 0 10.5 10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="22.6" cy="6.2" r="2.6" fill="var(--accent)"/></svg>
+      <span>Vaste lasten</span>
+    </a>
+    <button class="band__knop" data-act="palet" aria-label="Zoeken en opdrachten">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    </button>
+  </header>
+
+  <!-- De inhoud scrolt in een eigen kolom -->
+  <main class="inhoud" id="inhoud" tabindex="-1"></main>
+
+  <!-- Telefoon: zwevend menu en de plus -->
+  <nav class="pil" id="pil" aria-label="Menu"></nav>
+  <button class="plus" data-act="plus" aria-label="Toevoegen of importeren">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <div class="waas" id="waas" hidden></div>
+  <section class="blad" id="blad" role="dialog" aria-modal="true" aria-labelledby="blad-titel" hidden></section>
+
+  <div class="palet" id="palet" role="dialog" aria-modal="true" aria-label="Zoeken en opdrachten" hidden>
+    <div class="palet__vak">
+      <div class="palet__invoer">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="palet-in" type="text" placeholder="Zoek, of geef een opdracht" autocomplete="off" spellcheck="false" aria-label="Zoeken">
+        <kbd>esc</kbd>
+      </div>
+      <ul class="palet__lijst" id="palet-lijst" role="listbox"></ul>
+    </div>
+  </div>
+
+  <div class="melding" id="melding" role="status" aria-live="polite" hidden></div>
+
+  <div class="vangnet" id="vangnet" hidden>
+    <div class="vangnet__in">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+      <strong>Laat los om het afschrift te lezen</strong>
+      <span>CSV van je bank</span>
+    </div>
+  </div>
+
+  <input type="file" id="bestand" accept=".csv,.txt" hidden>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

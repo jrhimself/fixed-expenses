@@ -36,6 +36,7 @@ function getCookie(request, name) {
 
 import { autoMatch } from '../../lib/automatch.js';
 import { parseEuropeanAmount, parseDate, parseCSV } from '../../lib/csv.js';
+import { vindKandidaten } from '../../lib/kandidaten.js';
 
 function mapBankRow(row) {
   const keys = Object.keys(row);
@@ -120,12 +121,12 @@ async function handleLasten(path, method, request, env) {
 
   // POST /lasten
   if (path === '/lasten' && method === 'POST') {
-    const { naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, variabel } = await request.json();
+    const { naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, variabel, afwijking_drempel } = await request.json();
     if (!naam || bedrag == null) return Response.json({ error: 'naam en bedrag zijn verplicht' }, { status: 400 });
     const result = await env.DB.prepare(`
-      INSERT INTO vaste_lasten (naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, variabel)
-      VALUES (?, ?, ?, ?, ?, ?, 1, ?)
-    `).bind(naam, bedrag, categorie || '', verwachte_dag || null, iban_tegenrekening || '', omschrijving_patroon || '', variabel ?? 0).run();
+      INSERT INTO vaste_lasten (naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, variabel, afwijking_drempel)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+    `).bind(naam, bedrag, categorie || '', verwachte_dag || null, iban_tegenrekening || '', omschrijving_patroon || '', variabel ?? 0, afwijking_drempel ?? null).run();
     return Response.json({ id: result.meta.last_row_id });
   }
 
@@ -248,13 +249,12 @@ function applyJaarOverridesOpLasten(lasten, jaarOverrides, periodeDatum = '9999-
     });
 }
 
+// A year that gets its first periods takes the fixed expenses along from the nearest year that has its own values.
+// From an earlier year every expense goes along as it stood at the end of that year, so an amount that changed
+// halfway keeps its new value. From a later year only the starting point of that year is right.
+// An expense the new year already has switched off (added with "not next year") stays off; any other value the
+// year still holds is a leftover of periods that were made and deleted again, and is refreshed.
 async function kopieerJaarOverridesIndienNieuw(nieuwJaar, env) {
-  const bestaatAl = await env.DB.prepare(
-    'SELECT 1 FROM vaste_last_jaar_overrides WHERE jaar=? LIMIT 1'
-  ).bind(nieuwJaar).first();
-  if (bestaatAl) return;
-
-  // Zoek dichtstbijzijnde jaar met overrides (verleden of toekomst)
   const [vorigeRow, volgendeRow] = await Promise.all([
     env.DB.prepare('SELECT MAX(jaar) AS jaar FROM vaste_last_jaar_overrides WHERE jaar<?').bind(nieuwJaar).first(),
     env.DB.prepare('SELECT MIN(jaar) AS jaar FROM vaste_last_jaar_overrides WHERE jaar>?').bind(nieuwJaar).first(),
@@ -270,19 +270,36 @@ async function kopieerJaarOverridesIndienNieuw(nieuwJaar, env) {
   }
   if (!bronJaar) return;
 
-  // Only copy baseline rows (vanaf_datum='0000-00-00'), not mid-year adjustments
-  const { results: kopie } = await env.DB.prepare(
-    "SELECT * FROM vaste_last_jaar_overrides WHERE jaar=? AND vanaf_datum='0000-00-00'"
+  const { results: rijen } = await env.DB.prepare(
+    'SELECT * FROM vaste_last_jaar_overrides WHERE jaar=? ORDER BY vanaf_datum ASC'
   ).bind(bronJaar).all();
-  if (!kopie.length) return;
+  const perLast = new Map();
+  for (const r of rijen) {
+    if (bronJaar > nieuwJaar && r.vanaf_datum !== '0000-00-00') continue;
+    perLast.set(r.last_id, r); // sorted by date: the last one of the year wins
+  }
+  if (!perLast.size) return;
 
-  await env.DB.batch(kopie.map(r =>
+  await env.DB.batch([...perLast.values()].map(r =>
     env.DB.prepare(`
-      INSERT OR IGNORE INTO vaste_last_jaar_overrides
+      INSERT INTO vaste_last_jaar_overrides
         (last_id, jaar, vanaf_datum, naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, afwijking_drempel, variabel)
       VALUES (?, ?, '0000-00-00', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(last_id, jaar, vanaf_datum) DO UPDATE SET
+        naam=excluded.naam, bedrag=excluded.bedrag, categorie=excluded.categorie, verwachte_dag=excluded.verwachte_dag,
+        iban_tegenrekening=excluded.iban_tegenrekening, omschrijving_patroon=excluded.omschrijving_patroon,
+        actief=excluded.actief, afwijking_drempel=excluded.afwijking_drempel, variabel=excluded.variabel
+      WHERE vaste_last_jaar_overrides.actief IS NOT 0
     `).bind(r.last_id, nieuwJaar, r.naam, r.bedrag, r.categorie, r.verwachte_dag, r.iban_tegenrekening, r.omschrijving_patroon, r.actief, r.afwijking_drempel, r.variabel)
   ));
+}
+
+// Date of the newest transaction that came from a bank statement. A manual check mark is not a statement line.
+async function laatsteAfschriftDatum(env) {
+  const rij = await env.DB.prepare(
+    "SELECT MAX(datum) AS tm FROM bank_transacties WHERE omschrijving NOT LIKE 'Handmatig gemarkeerd:%'"
+  ).first();
+  return rij?.tm || null;
 }
 
 async function handlePeriodes(path, method, request, env) {
@@ -363,6 +380,8 @@ async function handlePeriodes(path, method, request, env) {
 
     function daysInMonth(y, mo) { return new Date(y, mo + 1, 0).getDate(); }
 
+    const hadPeriodes = await env.DB.prepare('SELECT 1 FROM periodes WHERE start_datum LIKE ? LIMIT 1').bind(`${jaar}-%`).first();
+
     let aangemaakt = 0, overgeslagen = 0;
     const inserts = [];
 
@@ -373,8 +392,10 @@ async function handlePeriodes(path, method, request, env) {
       const volgendM = (mo + 1) % 12;
       const volgendJaar = mo < 11 ? jaar : jaar + 1;
       const volgendStartDag = Math.min(dag, daysInMonth(volgendJaar, volgendM));
-      const volgendeStart = new Date(volgendJaar, volgendM, volgendStartDag);
-      volgendeStart.setDate(volgendeStart.getDate() - 1);
+      // In UTC: with a local date, toISOString() gives the day before on a server east of Greenwich,
+      // and every period would end a day early.
+      const volgendeStart = new Date(Date.UTC(volgendJaar, volgendM, volgendStartDag));
+      volgendeStart.setUTCDate(volgendeStart.getUTCDate() - 1);
       const eindDatum = volgendeStart.toISOString().slice(0, 10);
 
       const bestaatAl = await env.DB.prepare('SELECT id FROM periodes WHERE start_datum=? LIMIT 1').bind(startDatum).first();
@@ -391,8 +412,8 @@ async function handlePeriodes(path, method, request, env) {
 
     if (inserts.length) await env.DB.batch(inserts);
 
-    // Kopieer jaar-overrides van vorig jaar als dit jaar nog geen overrides heeft
-    await kopieerJaarOverridesIndienNieuw(jaar, env);
+    // A year that had no periods yet takes the fixed expenses along from the year before
+    if (!hadPeriodes && aangemaakt) await kopieerJaarOverridesIndienNieuw(jaar, env);
 
     return Response.json({ aangemaakt, overgeslagen });
   }
@@ -410,7 +431,8 @@ async function handlePeriodes(path, method, request, env) {
       env.DB.prepare('SELECT * FROM vaste_last_jaar_overrides WHERE jaar=?').bind(parseInt(jaar)).all(),
     ]);
 
-    if (!periodes.length) return Response.json({ overzicht: [], totaalVerwacht: 0, totaalBetaald: 0 });
+    const afschriftTm = await laatsteAfschriftDatum(env);
+    if (!periodes.length) return Response.json({ overzicht: [], totaalVerwacht: 0, totaalBetaald: 0, afschriftTm });
 
     // Bulk-fetch all data for the year's periods in single queries
     const periodeIds = periodes.map(p => p.id);
@@ -490,7 +512,7 @@ async function handlePeriodes(path, method, request, env) {
       }
     }
 
-    return Response.json({ overzicht, totaalVerwacht, totaalBetaald });
+    return Response.json({ overzicht, totaalVerwacht, totaalBetaald, afschriftTm });
   }
 
   // GET /periodes
@@ -508,13 +530,15 @@ async function handlePeriodes(path, method, request, env) {
     const overlap = await env.DB.prepare('SELECT * FROM periodes WHERE start_datum <= ? AND eind_datum >= ?').bind(...params).first();
     if (overlap) return Response.json({ error: `Overlap met bestaande periode (${overlap.start_datum} t/m ${overlap.eind_datum})` }, { status: 400 });
 
+    const nieuwJaar = parseInt(start_datum.slice(0, 4));
+    const hadPeriodes = await env.DB.prepare('SELECT 1 FROM periodes WHERE start_datum LIKE ? LIMIT 1').bind(`${nieuwJaar}-%`).first();
+
     const result = await env.DB.prepare(`
       INSERT INTO periodes (start_datum, eind_datum, salaris_bedrag, notities) VALUES (?, ?, ?, ?)
     `).bind(start_datum, eind_datum, salaris_bedrag || null, notities || '').run();
 
-    // Kopieer jaar-overrides van vorig jaar als dit jaar nog geen overrides heeft
-    const nieuwJaar = new Date(start_datum).getFullYear();
-    await kopieerJaarOverridesIndienNieuw(nieuwJaar, env);
+    // A year that had no periods yet takes the fixed expenses along from the year before
+    if (!hadPeriodes) await kopieerJaarOverridesIndienNieuw(nieuwJaar, env);
 
     return Response.json({ id: result.meta.last_row_id });
   }
@@ -601,7 +625,31 @@ async function handlePeriodes(path, method, request, env) {
     const totaalBetaald = actieveItems.filter(o => o.status === 'betaald').reduce((s, o) => s + o.bedrag, 0);
     const ongekoppeld = transacties.filter(t => !t.gekoppeld_last_id && !t.genegeerd);
 
-    return Response.json({ periode, overzicht, jaarVerwijderd, totaalVerwacht, totaalBetaald, transacties: ongekoppeld });
+    const afschriftTm = await laatsteAfschriftDatum(env);
+    return Response.json({ periode, overzicht, jaarVerwijderd, totaalVerwacht, totaalBetaald, transacties: ongekoppeld, afschriftTm });
+  }
+
+  // GET /periodes/:id/kandidaten
+  // Unlinked debits in this period that look like a fixed expense: the same counter account paid before.
+  if ((m = matchPath('/periodes/:id/kandidaten', path)) && method === 'GET') {
+    const { results: los } = await env.DB.prepare(
+      "SELECT * FROM bank_transacties WHERE periode_id=? AND gekoppeld_last_id IS NULL AND genegeerd=0 AND bedrag<0 AND tegenrekening!='' ORDER BY datum"
+    ).bind(m.id).all();
+    if (!los.length) return Response.json([]);
+    const ibans = [...new Set(los.map(t => t.tegenrekening))];
+    const eerder = [];
+    // D1 takes at most 100 bound values per statement
+    for (let i = 0; i < ibans.length; i += 90) {
+      const deel = ibans.slice(i, i + 90);
+      const { results } = await env.DB.prepare(
+        `SELECT tegenrekening, bedrag, periode_id FROM bank_transacties WHERE periode_id!=? AND bedrag<0 AND tegenrekening IN (${deel.map(() => '?').join(',')})`
+      ).bind(m.id, ...deel).all();
+      eerder.push(...results);
+    }
+    const { results: bekend } = await env.DB.prepare(
+      "SELECT iban_tegenrekening AS iban FROM vaste_lasten WHERE iban_tegenrekening!='' UNION SELECT iban_tegenrekening FROM vaste_last_jaar_overrides WHERE iban_tegenrekening!=''"
+    ).all();
+    return Response.json(vindKandidaten(los, eerder, bekend.map(r => r.iban)));
   }
 
   // GET /periodes/:id/alle-ongekoppeld
@@ -686,6 +734,14 @@ async function handlePeriodes(path, method, request, env) {
   if ((m = matchPath('/periodes/:id/accepteer-afwijking-eenmalig/:last_id', path)) && method === 'POST') {
     const result = await env.DB.prepare(
       'UPDATE bank_transacties SET bedrag_afwijking_geaccepteerd=1 WHERE periode_id=? AND gekoppeld_last_id=? AND genegeerd=0'
+    ).bind(m.id, m.last_id).run();
+    return Response.json({ ok: true, updated: result.meta.changes });
+  }
+
+  // DELETE /periodes/:id/accepteer-afwijking-eenmalig/:last_id — takes the one-off acceptance back
+  if ((m = matchPath('/periodes/:id/accepteer-afwijking-eenmalig/:last_id', path)) && method === 'DELETE') {
+    const result = await env.DB.prepare(
+      'UPDATE bank_transacties SET bedrag_afwijking_geaccepteerd=0 WHERE periode_id=? AND gekoppeld_last_id=?'
     ).bind(m.id, m.last_id).run();
     return Response.json({ ok: true, updated: result.meta.changes });
   }
@@ -861,6 +917,15 @@ async function handlePeriodes(path, method, request, env) {
 
   // DELETE /periodes/:id/markeer/:last_id
   if ((m = matchPath('/periodes/:id/markeer/:last_id', path)) && method === 'DELETE') {
+    // ?alleen=1: remove only the manual check mark in this period and leave every other period alone.
+    // Used by "Undo" right after checking off, where touching later periods would be a surprise.
+    if (new URL(request.url).searchParams.get('alleen') === '1') {
+      await env.DB.prepare(`
+        DELETE FROM bank_transacties
+        WHERE periode_id=? AND gekoppeld_last_id=? AND handmatig_gekoppeld=1 AND (tegenrekening IS NULL OR tegenrekening='')
+      `).bind(m.id, m.last_id).run();
+      return Response.json({ ok: true });
+    }
     const huidigePeriode = await env.DB.prepare('SELECT start_datum FROM periodes WHERE id=?').bind(m.id).first();
     if (!huidigePeriode) return Response.json({ error: 'Periode niet gevonden' }, { status: 404 });
     const jaar = huidigePeriode.start_datum.slice(0, 4);
@@ -1276,10 +1341,12 @@ export async function onRequest(context) {
 
   // Auth check endpoint
   if (path === '/auth/check' && method === 'GET') {
-    if (!authSecret) return Response.json({ authenticated: true });
+    // enabled tells the app whether there is a login at all, so it only offers "Log out" when there is one
+    const enabled = !!(authSecret && authPassword);
+    if (!authSecret) return Response.json({ authenticated: true, enabled });
     const token = getCookie(request, 'session');
     const valid = await verifySessionToken(token, authSecret);
-    return Response.json({ authenticated: valid });
+    return Response.json({ authenticated: valid, enabled });
   }
 
   // Logout endpoint

@@ -5,6 +5,46 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.0.0] - 2026-12-07
+
+A complete redesign of the interface. The data and the API stay compatible: an existing database works as it is.
+
+### Changed
+- New interface, dark, built around one period: a ring with a segment per fixed expense, a year strip to move between periods, and the list in groups that say what to do (needs attention, waiting for a statement, still to come, debited, skipped, switched off). Design choices are recorded in `docs/beslissingen.md`, the chosen mockup is in `docs/mockups/2026-12-07-redesign/`
+- An expense whose day has passed is no longer simply "open": it waits for a statement until the last imported statement reaches that day, and counts as missed three days after
+- Details, forms and settings open in a sheet (from below on a phone, from the right on a computer) instead of modal windows
+- Three screens instead of a sidebar with pages: Period, Insight and Settings. The charts are now drawn by the app itself; Chart.js is removed
+- The language is chosen in Settings; English, Dutch and German are kept, with all texts in one place (`public/i18n.js`)
+- Frontend code is split into ES modules: `app.js` (screens), `logica.js` (rules, tested) and `i18n.js` (texts, tested)
+- A new year takes every fixed expense along as it stood at the end of the previous year. Before, an amount that had changed halfway through the year fell back to its old value in the new year, and nothing was taken along when the new year already held a value
+- A new fixed expense, typed in or made from a debit, starts in the period where it is made. It no longer shows up as unpaid in the periods of earlier years, and an expense made from a debit no longer appears in the earlier periods of the same year
+- A debit from a counter account that already belongs to a fixed expense is not offered as a candidate
+
+### Added
+- Gestures: swipe a row right to check it off (or to keep a new amount), left for more actions; drag along the ring to pick an expense; drag across the year strip or swipe the header to change period; drag a sheet down to close it; drop a CSV anywhere on the window
+- Undo for nearly every action, for a few seconds after it
+- Search box (`/` or `Ctrl+K`) over fixed expenses, periods, commands and statement lines of every period
+- Keyboard: arrows for period and row, space to check off, enter for details, `N` for a new expense, `I` to import
+- Candidates: a debit that was also paid in an earlier period is offered as a new fixed expense, or can be dragged onto an existing one
+- "Switch off from this period" for an expense that stops during the year, and expenses that are off for a whole year are now visible and can be switched on
+- Salary and what is left after fixed expenses, and the note of a period, under the totals
+- Insight: bars per period, split by category, and the amounts that changed this year
+- Screen for a session that ran out behind a sign-in proxy, with a normal link back instead of a reload
+- `npm run demo`: the app on localhost with a fresh database of made-up data and an example statement. Local only: it refuses `NODE_ENV=production` and any other database
+- Self-hosted fonts (Archivo, IBM Plex Sans, IBM Plex Mono) under the SIL Open Font License; the app loads nothing from other hosts
+- API: `GET /periodes/:id/kandidaten`, `DELETE /periodes/:id/accepteer-afwijking-eenmalig/:last_id`, `?alleen=1` on `DELETE /periodes/:id/markeer/:last_id`, `afschriftTm` in the overviews, `enabled` in `/auth/check`
+- Tests for the rules of the screens, the candidates and the three languages (87 tests in total)
+
+### Fixed
+- Generated periods ended a day early when the server did not run in UTC (the local server in the Netherlands), leaving one day per month outside every period
+- The deviation threshold typed in for a new fixed expense was not saved
+- "Remember the counter account" after linking by hand now also holds for periods after a change made halfway through the year
+
+### Removed
+- `public/chart.min.js`
+
+---
+
 ## [1.5.7] - 2026-06-22
 
 ### Fixed
