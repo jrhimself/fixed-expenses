@@ -5,31 +5,17 @@ export default [
   // Shared recommended rules for all JS files
   js.configs.recommended,
 
-  // Browser globals for frontend code
-  // Note: app.js exposes many functions as window globals called from HTML onclick
-  // handlers — ESLint can't see those call sites, so no-unused-vars is downgraded
-  // to a warning for this file.
+  // Browser globals for frontend code (ES modules: app.js, i18n.js, logica.js)
   {
     files: ['public/**/*.js'],
     languageOptions: {
-      globals: {
-        ...globals.browser,
-        Chart: 'readonly',    // Chart.js loaded via <script> tag
-        t: 'readonly',        // i18n.js globals
-        getLang: 'readonly',
-        setLang: 'readonly',
-        applyI18n: 'readonly',
-        MAANDEN_KORT: 'readonly',
-      },
-    },
-    rules: {
-      'no-unused-vars': 'warn',
+      globals: globals.browser,
     },
   },
 
-  // Node/Worker globals for backend and lib code
+  // Node/Worker globals for backend, lib code and local scripts
   {
-    files: ['functions/**/*.js', 'lib/**/*.js'],
+    files: ['functions/**/*.js', 'lib/**/*.js', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: globals.node,
     },
@@ -49,8 +35,7 @@ export default [
     },
   },
 
-  // Ignore build artifacts and vendored libraries
   {
-    ignores: ['public/chart.min.js', 'node_modules/**'],
+    ignores: ['node_modules/**', 'docs/**'],
   },
 ];

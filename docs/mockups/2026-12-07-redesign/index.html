@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Vaste Lasten · mockup redesign</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="k">Mockup · 7 december 2026 · verzonnen data</p>
+    <h1>Vaste Lasten, opnieuw</h1>
+    <p class="intro">Eén scherm per periode, met één beeld bovenaan en daaronder alleen wat je moet weten. <strong>Alles hieronder is klikbaar</strong>: veeg, sleep en tik in de telefoons, of open een scherm los. Er wordt niets opgeslagen; een scherm verversen zet alles terug. Vandaag is in de mockup maandag 7 december 2026, het laatste afschrift loopt t/m 30 november.</p>
+
+    <div class="kiezers" id="kiezers">
+      <div class="kiezer"><span>Beeld</span><div>
+        <button data-k="v" data-w="a" aria-pressed="true">A · Ring</button>
+        <button data-k="v" data-w="b" aria-pressed="false">B · Skyline</button>
+      </div></div>
+      <div class="kiezer"><span>Thema</span><div>
+        <button data-k="t" data-w="donker" aria-pressed="true">Donker</button>
+        <button data-k="t" data-w="licht" aria-pressed="false">Licht van binnen</button>
+      </div></div>
+    </div>
+  </header>
+
+  <section id="doen">
+    <p class="k">Handelingen</p>
+    <h2>Dit kun je doen</h2>
+    <ul class="doen">
+      <li><p class="k">Rij · naar rechts</p><strong>Veeg om af te vinken</strong><span>Een open vaste last schuift naar Afgeschreven. Onderaan staat Ongedaan maken.</span></li>
+      <li><p class="k">Rij · naar links</p><strong>Veeg voor de rest</strong><span>Zoek de transactie, sla een periode over, maak een koppeling los.</span></li>
+      <li><p class="k">Twaalf streepjes</p><strong>Sleep door het jaar</strong><span>Je vinger over de streepjes bladert door alle periodes; een tik springt erheen. Vegen over de kop kan ook.</span></li>
+      <li><p class="k">Beeld A</p><strong>Sleep over de ring</strong><span>Elke vaste last licht op met naam en bedrag. Tik daarna het midden voor de details.</span></li>
+      <li><p class="k">Beeld B</p><strong>Sleep over de skyline</strong><span>Per dag zie je wat er afgaat; de rijen van die dag lichten mee op.</span></li>
+      <li><p class="k">Plus</p><strong>Lees een afschrift</strong><span>Kies "Gebruik het voorbeeld-afschrift": de rijen vinken zichzelf af, daarna volgt wat aandacht vraagt.</span></li>
+      <li><p class="k">Computer</p><strong>Sleep de CSV op het venster</strong><span>Het hele scherm vangt het bestand. De losse incasso sleep je op een vaste last om te koppelen.</span></li>
+      <li><p class="k">Computer</p><strong>Alles met toetsen</strong><span><kbd>/</kbd> of <kbd>Ctrl</kbd> <kbd>K</kbd> zoekt en doet, <kbd>←</kbd> <kbd>→</kbd> periode, <kbd>↑</kbd> <kbd>↓</kbd> rij, <kbd>spatie</kbd> afvinken, <kbd>N</kbd> nieuw, <kbd>I</kbd> importeren.</span></li>
+    </ul>
+  </section>
+
+  <section id="telefoon">
+    <p class="k">Telefoon · 390 breed</p>
+    <h2>De schermen</h2>
+    <div class="telefoons">
+      <figure class="tel"><div class="tel__kast"><iframe data-q="" title="Periode"></iframe></div>
+        <figcaption><b>1 · Periode</b>Het beeld, drie bedragen, en de lijst: eerst wat aandacht vraagt. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="open=energie" title="Vaste last, afwijkend bedrag"></iframe></div>
+        <figcaption><b>2 · Een vaste last</b>Het blad: de stand, het jaar als lijn, en elke actie als regel. Hier wijkt het bedrag af. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="import=1" title="Afschrift gelezen"></iframe></div>
+        <figcaption><b>3 · Afschrift gelezen</b>Wat herkend is, staat al afgeschreven. Over blijft een stapeltje om te beslissen. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="blad=zoek" title="Zoek de transactie"></iframe></div>
+        <figcaption><b>4 · Zoek de transactie</b>Koppel zelf, en de app onthoudt de tegenrekening. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="blad=nieuw" title="Nieuwe vaste last"></iframe></div>
+        <figcaption><b>5 · Nieuwe vaste last</b>De dag kies je op een raster, de categorie met een tik. Opslaan blijft onderaan staan. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="s=inzicht" title="Inzicht"></iframe></div>
+        <figcaption><b>6 · Inzicht</b>Het jaar in twaalf staven, waar het heen gaat, en wat duurder werd. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="s=instellingen" title="Instellingen"></iframe></div>
+        <figcaption><b>7 · Instellingen</b>Een overzicht; elk onderdeel opent zijn eigen blad. De stip zegt dat 2027 nog niet klaarstaat. <a data-los href="#">Open los ↗</a></figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe data-q="pal=1" title="Zoeken en opdrachten"></iframe></div>
+        <figcaption><b>8 · Zoeken en opdrachten</b>Het vergrootglas, of <kbd>/</kbd> op een computer: één veld voor vaste lasten, periodes en opdrachten. <a data-los href="#">Open los ↗</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="computer">
+    <p class="k">Computer · 1280 × 800</p>
+    <h2>Op een groot scherm</h2>
+    <p class="zacht">Het beeld blijft links staan, de lijst scrolt rechts. Het blad schuift van rechts in en de lijst blijft bruikbaar. <a data-los data-q="" href="#">Open los ↗</a></p>
+    <figure class="computer">
+      <div class="computer__kast"><div class="computer__balk"><i></i><i></i><i></i></div>
+        <div class="computer__venster"><iframe data-q="" title="Periode op een computer"></iframe></div></div>
+    </figure>
+    <figure class="computer">
+      <div class="computer__kast"><div class="computer__balk"><i></i><i></i><i></i></div>
+        <div class="computer__venster"><iframe data-q="import=1" title="Afschrift gelezen op een computer"></iframe></div></div>
+      <figcaption>Na het afschrift: sleep de kaart "Disney Plus" op een vaste last in de lijst.</figcaption>
+    </figure>
+  </section>
+
+
+  <section id="anders">
+    <p class="k">Let op</p>
+    <h2>Wat anders werkt dan nu</h2>
+    <ul class="anders">
+      <li><strong>"Open" splitst in tweeën.</strong> Is de dag voorbij maar loopt het laatste afschrift nog niet zo ver, dan staat er "wacht op afschrift" (stil). Pas als het afschrift die dag wel heeft en de afschrijving ontbreekt, staat er "niet afgeschreven" in oranje. Nieuw in de logica, uit gegevens die er al zijn.</li>
+      <li><strong>Geen pop-ups van de browser meer.</strong> Elke handeling die terug kan, krijgt een melding met Ongedaan maken; alleen verwijderen vraagt eerst.</li>
+      <li><strong>De twee grafieken verhuizen naar Inzicht.</strong> De ring of skyline vervangt de drie tegels; de twaalf streepjes vervangen de keuzelijsten voor jaar en periode.</li>
+      <li><strong>"Veranderd dit jaar" is nieuw.</strong> Het komt uit de bedragen per jaar die de app al bewaart.</li>
+      <li><strong>De filters verdwijnen.</strong> Zoeken gaat via het vergrootglas of <kbd>/</kbd>; de lijst is al gesorteerd op wat aandacht vraagt.</li>
+      <li><strong>De herinnering in december</strong> wordt een stip op Instellingen in plaats van een pop-up.</li>
+    </ul>
+  </section>
+
+  <section id="vragen">
+    <p class="k">Kiezen</p>
+    <h2>Vragen</h2>
+    <ol class="vragen">
+      <li>
+        <h3>Welk beeld bovenaan de periode?</h3>
+        <dl>
+          <dt>A · Ring</dt><dd>Elke vaste last is een stuk van de ring, zo groot als zijn bedrag. In het midden wat nog te gaan is. De lijst is gegroepeerd: aandacht, wacht op afschrift, komt nog, afgeschreven.</dd>
+          <dt>B · Skyline</dt><dd>De dagen van de periode als horizon, met per dag wat er afgaat en een lijn bij vandaag. De lijst loopt op datum, met "Vandaag" als scheiding.</dd>
+        </dl>
+        <p class="advies"><b>Aanbeveling: A.</b> De ring leest in één blik (hoeveel is er al af) en de gegroepeerde lijst zet bovenaan wat je moet doen. B laat beter zien wanneer iets komt, maar je moet de lijst lezen om te weten of er iets mis is.</p>
+      </li>
+      <li>
+        <h3>Donker of licht?</h3>
+        <dl>
+          <dt>Donker</dt><dd>Het teal en oranje van FinalBuild, overal. Het oranje gloeit alleen waar iets aandacht vraagt.</dd>
+          <dt>Licht van binnen</dt><dd>Zoals Siesoo: crème met witte kaarten, de randen (band, menu, zijbalk) blijven donker.</dd>
+        </dl>
+        <p class="advies"><b>Aanbeveling: Donker.</b> Het is je eigen app naast het portaal, en de ring komt er het best in uit. Wisselen kan later met één instelling: beide thema's gebruiken dezelfde namen.</p>
+      </li>
+      <li>
+        <h3>Blijven Engels en Duits?</h3>
+        <dl>
+          <dt>Alle drie houden</dt><dd>De app heeft nu Nederlands, Engels en Duits. Elke nieuwe tekst komt er dan in drie talen.</dd>
+          <dt>Alleen Nederlands</dt><dd>Minder werk en minder kans op een vergeten vertaling; de taalkeuze verdwijnt uit Instellingen.</dd>
+        </dl>
+        <p class="advies"><b>Aanbeveling: alle drie houden.</b> Het werkt nu, en weghalen is een keuze die niet terugkomt als iemand anders de app ook gebruikt.</p>
+      </li>
+    </ol>
+  </section>
+
+  <footer>Mockup in <code>docs/mockups/2026-12-07-redesign/</code>. Letters Archivo, IBM Plex Sans en IBM Plex Mono, uit de eigen map (SIL Open Font License). Namen van bedrijven zijn gewone Nederlandse incassanten; elk bedrag, elke IBAN en elke transactie is verzonnen.</footer>
+</main>
+
+<script>
+(() => {
+  const staat = Object.assign({ v: 'a', t: 'donker' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))))
+  // #stil=1 in the address shows every screen without motion (for checking in a hidden window).
+  const adres = (extra) => 'app.html?' + new URLSearchParams({ v: staat.v, t: staat.t, ...(staat.stil ? { stil: 1 } : {}) }) + (extra ? '&' + extra : '')
+  function zet() {
+    document.querySelectorAll('#kiezers button').forEach((b) => b.setAttribute('aria-pressed', String(staat[b.dataset.k] === b.dataset.w)))
+    document.querySelectorAll('iframe[data-q]').forEach((f) => (f.src = adres(f.dataset.q)))
+    document.querySelectorAll('a[data-los]').forEach((a) => {
+      const f = a.closest('figure')?.querySelector('iframe')
+      a.href = adres(f ? f.dataset.q : a.dataset.q || '')
+      a.target = '_blank'
+      a.rel = 'noopener'
+    })
+    history.replaceState(null, '', '#' + new URLSearchParams(staat))
+  }
+  document.getElementById('kiezers').addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    staat[b.dataset.k] = b.dataset.w
+    zet()
+  })
+  const schaal = () => document.querySelectorAll('.computer__venster').forEach((v) => (v.querySelector('iframe').style.transform = `scale(${v.clientWidth / 1280})`))
+  addEventListener('resize', schaal)
+  zet()
+  schaal()
+})()
+</script>
+</body>
+</html>

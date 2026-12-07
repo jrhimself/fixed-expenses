@@ -1,189 +1,144 @@
-# Getting Started — Fixed Expenses
+# Getting started — Fixed expenses
 
-## What is Fixed Expenses?
+## What is it?
 
-Fixed Expenses is a personal finance app that helps you track your recurring monthly costs — rent, subscriptions, insurance, utilities, and anything else that gets debited from your bank account on a regular basis.
+Fixed expenses keeps track of what leaves your account by itself every month: mortgage or rent, insurance,
+subscriptions, energy. You enter your fixed expenses once and then read in your bank statement as a CSV file. The app
+finds the debit for each fixed expense and shows what has been debited, what is still to come and what needs your
+attention.
 
-The core idea is simple: you define your fixed expenses once, import your bank statement as a CSV, and the app automatically matches transactions to the right expense. At a glance you can see what has been paid, what is still open, and whether any amounts deviate from what you expected.
-
----
-
-## First Launch
-
-When you open the app for the first time, it automatically generates 12 periods for the current year based on a salary day of the 25th. Each period runs from one salary date to the day before the next — typically covering one calendar month.
-
-You can adjust the salary day under **⚙ Settings**.
+Want to look around with made-up data first? Start `npm run demo` (see the README).
 
 ---
 
-## Understanding Periods
+## The first time
 
-A **period** represents one pay cycle. It has a start date (your salary date) and an end date (the day before the next salary date). All imported transactions are assigned to the period they fall within.
+On first start the app makes twelve periods for this year, with the 25th as salary day. A **period** runs from salary
+day to the day before the next one, for example 25 January up to and including 24 February.
 
-Examples:
-- 25 Jan → 24 Feb
-- 25 Feb → 24 Mar
-
-When December arrives, the app reminds you to generate periods for the next year.
+Choose another salary day in **Settings → Salary day**. It holds for periods you make after that; existing periods do
+not change.
 
 ---
 
-## Step 1 — Add Your Fixed Expenses
+## Three screens
 
-Before importing any bank data, enter all your recurring costs. Go to the dashboard and click **+ Fixed expense**.
-
-### Fields explained
-
-| Field | Description |
+| Screen | What you do there |
 |---|---|
-| **Name** | A recognisable label, e.g. *Netflix* or *Rent* |
-| **Amount (€)** | The expected monthly amount |
-| **Expected day (1–31)** | The day of the month the debit usually occurs |
-| **Category** | Optional grouping, e.g. *Housing*, *Subscriptions* |
-| **IBAN counter account** | The IBAN that the debit comes from — the most reliable way to match |
-| **Description pattern** | A text fragment or regular expression that appears in the bank transaction description |
-| **Allowed amount deviation (€)** | How many euros the actual debit may differ from the expected amount before the row is highlighted yellow |
-| **Variable amount** | Tick this if the amount varies every month (e.g. a credit card bill) — the row will never be highlighted yellow |
+| **Period** | The fixed expenses of one period: what has been debited, what is still to come |
+| **Insight** | The year in bars, where the money goes and which amounts changed |
+| **Settings** | Salary day, periods, all fixed expenses, language |
 
-### Matching priority
-
-The app tries to match each imported transaction to a fixed expense in this order:
-
-1. **Description pattern** — highest priority; a regex or text match against the transaction description
-2. **IBAN counter account** — exact match on IBAN; if multiple expenses share the same IBAN, the amount is added to the criteria
-3. **Name** — the expense name is searched in the transaction description
-4. **Amount + expected day** — the closest amount within a 15-day window around the expected day
-
-**Tip:** The IBAN is the most reliable matching method. You can let the app learn it automatically: after manually linking a transaction, the app will ask whether to save the IBAN for future imports — but only if no IBAN has been set yet for that expense.
+On a phone you switch with the menu at the bottom, on a computer with the rail on the left. The orange **plus** reads a
+statement or makes a fixed expense. The **magnifying glass** (or `/` or `Ctrl+K`) searches everything: fixed expenses,
+periods, commands and lines from your statements.
 
 ---
 
-## Step 2 — Export a CSV From Your Bank
+## Step 1 — Enter your fixed expenses
 
-Every bank offers a way to export your transaction history as a CSV file. The exact steps differ per bank, but the general process is:
+Tap the **plus → New fixed expense**.
 
-1. Log in to your bank's online portal or app
-2. Navigate to your current account / main account
-3. Look for an option such as *Download*, *Export*, *Transactions*, or *Statement*
-4. Choose the **CSV** format (sometimes called *Excel* or *Comma-separated*)
-5. Select the date range that matches the period you want to import
-6. Download the file to your computer
-
-**Supported banks:** ING, ABN AMRO, Rabobank, Sparkasse. Other banks may work if their CSV uses a standard format (date, description, amount, counter account).
-
-**Note:** Only export one period at a time to keep things clean. Transactions that fall outside all known periods are skipped automatically.
-
----
-
-## Step 3 — Import the CSV
-
-1. Click **Import CSV** in the sidebar
-2. Click *Choose file* and select the CSV you downloaded
-3. Click **Preview** — the app shows all transactions it found in the file
-4. Review the list, then click **Import & match**
-
-The app will:
-- Save all valid transactions to the current period
-- Automatically match as many transactions to fixed expenses as possible
-- Skip duplicate transactions (safe to import the same file twice)
-- Skip transactions that fall outside all known periods
-
-After import, the dashboard updates immediately. Matched expenses show a **Paid** badge and the actual debit date and amount.
-
----
-
-## The Dashboard
-
-The dashboard is your main view. It shows all fixed expenses for the selected period.
-
-### Status badges
-
-| Status | Meaning |
+| Field | Explanation |
 |---|---|
-| **Open** | No matching transaction found yet |
-| **Expected** | The expected day is coming up but no transaction has arrived yet |
-| **Paid** | A matching transaction was found (or manually marked) |
-| **Inactive** | This expense does not apply in this period |
+| **Name** | For example *Mortgage* or *Netflix* |
+| **Amount per period** | What you expect to be debited |
+| **The amount varies** | Switch on for a bill that differs every month; another amount then needs no attention |
+| **Day of the month** | When the debit usually comes |
+| **Category** | Pick one or make a new one |
+| **Counter account (IBAN)** | The account that collects: the surest way to recognise it |
+| **Or the description contains** | A piece of text from the bank's description, for when the counter account changes |
+| **Report another amount only from** | How many euros the amount may differ before the app asks about it |
 
-### Totals bar
+A new fixed expense starts in the period in which you make it. Earlier periods stay as they were.
 
-At the top of the dashboard you see three totals:
-- **Total expected** — sum of all active fixed expenses for this period
-- **Debited** — sum of all matched transactions
-- **Still open** — the difference (what has not been matched yet)
+### How the app recognises a debit
 
-### Filters
-
-Use the filters at the top to narrow down by year, period, category, status, or a search term.
-
-### Charts
-
-Click **Charts** to expand a visual overview:
-- **Distribution by category** — a donut chart of expected costs per category
-- **Expected vs paid per period** — a bar chart comparing expected and actual debits across all periods of the year
+In this order: the **description**, then the **counter account**, then the **name** of the fixed expense in the
+description, and last the **amount** around the expected day. The last two only apply to a fixed expense without a
+counter account and without a description.
 
 ---
 
-## Handling Matches
+## Step 2 — Read in a statement
 
-### Viewing a match
+1. Download your transactions from your bank as **CSV** (ING, ABN AMRO, Rabobank and Sparkasse are recognised).
+2. Drop the file on the window, or tap the **plus → Read a bank statement**.
+3. You first see what is in the file. Tap **Read the statement**.
 
-Click **•••** → **View match** on a paid expense to see exactly which transaction was matched and by which rule (IBAN, description pattern, or amount + day).
-
-### Amount deviations
-
-If the matched amount differs from the expected amount by more than the allowed deviation, the row is highlighted **yellow**. From the match detail screen you can:
-- **Accept as new amount** — permanently updates the expected amount for this year
-- **Accept once** — accepts the deviation for this period only, without changing the expected amount
-
-### Manual linking
-
-If the automatic match missed an expense, click **•••** → **Find transaction** to search all unlinked transactions and manually link one.
-
-After linking, the app asks if it should save the IBAN for future automatic matching — but only if no IBAN has been set yet for that expense.
-
-### Rematching
-
-Click **•••** → **Rematch** to re-run the automatic matching for a single expense. Useful after you have added or updated an IBAN or description pattern.
-
-### Undo a match
-
-From the match detail screen, click **Undo match** to unlink the transaction and set the expense back to Open.
+Lines that are already there are skipped: reading the same file twice does no harm. After that you see what was
+recognised and what still needs a decision.
 
 ---
 
-## Settings
+## The Period screen
 
-Open **⚙ Settings** from the sidebar.
+- **The ring**: each piece is a fixed expense. Light has been debited, dark is still to come, orange needs attention.
+  Drag along the ring to point at a fixed expense.
+- **The year strip** above it: tap a month, or drag across it, to go to another period. Swiping across the header or
+  the arrow keys ← → do the same.
+- **To go, debited, expected**: tap one of the three to put that figure in the ring.
 
-### Salary day
+The list is divided into groups:
 
-Set the day of the month your salary arrives. This is used when generating periods automatically. The default is the 25th.
+| Group | Meaning |
+|---|---|
+| **Needs attention** | The bank took another amount, or a debit did not come |
+| **Waiting for a statement** | The day has passed, but your last statement does not reach that far yet |
+| **Still to come** | The day is still ahead |
+| **Debited** | Found in your statement, or checked off by you |
+| **Skipped** | Does not count this period |
+| **Switched off** | Does not belong to this period |
 
-### Generate periods for year
+### What you do with a row
 
-Enter a year and click **Generate 12 periods**. The app creates 12 consecutive periods starting from the salary day. Already existing periods are skipped.
+| Action | Result |
+|---|---|
+| **Tap** | Everything about this fixed expense: the debit, its course over the year and the actions |
+| **Swipe right** | Check off as debited; with another amount: keep that amount from now on |
+| **Swipe left** | More choices: find the transaction, skip, only this time, unlink |
 
-### Delete year
+With the keyboard: `↑` `↓` picks a row, `space` checks off, `enter` opens the details, `N` makes a fixed expense and
+`I` reads a statement.
 
-Enter a year and click **Delete year** to remove all periods and associated transactions for that year. This action cannot be undone.
+Nearly everything can be taken back: after an action **Undo** stays at the bottom for a few seconds.
 
-### Existing periods
+### Another amount
 
-The settings panel shows all periods with a delete button (×) for each one.
+When the bank took more or less than expected, you choose:
+
+- **(amount) from now on**: holds from this period on; earlier periods keep the old amount.
+- **Only this time**: the expected amount stays as it was.
+
+### A debit the app did not find
+
+Open the fixed expense and choose **Find the transaction**. The best guess is at the top. Leave **Remember this for
+next time** switched on: the counter account is then added to the fixed expense and from now on it goes by itself.
+
+### A direct debit that is not a fixed expense yet
+
+A debit that also occurred in an earlier period is offered as a fixed expense. Choose **Make fixed expense**, or drag
+the card onto an existing fixed expense to link it to that one.
+
+---
+
+## A new year
+
+In **Settings → Periods of (year)** you make the twelve periods of next year. Your fixed expenses go along as they stand
+at the end of this year. A fixed expense you added during this year is switched off in the new year at first: switch
+it on in the group **Switched off**.
 
 ---
 
 ## Language
 
-The app supports **English**, **Dutch**, and **German**. Use the **EN / NL / DE** buttons at the bottom of the sidebar to switch. The preference is saved in your browser and remembered on next visit.
+English, Dutch and German. Switch in **Settings → Language**; the choice is kept on this device.
 
 ---
 
 ## Tips
 
-- **Start with IBAN.** Fill in the IBAN counter account for as many expenses as possible. It is the most reliable matching method and eliminates ambiguity.
-- **Use description patterns for expenses without a fixed IBAN.** For example, a rent payment from a landlord's personal account might always contain the word *Rent* or a reference number in the description.
-- **Set an amount deviation** for expenses that fluctuate slightly (e.g. ±€1 rounding differences).
-- **Tick Variable amount** for costs like a credit card bill where the amount changes every month — this prevents false yellow highlights.
-- **Import regularly.** The more often you import, the easier it is to spot gaps and unexpected charges.
+- **Start with the counter account.** It is the surest recognition.
+- **Use the description** for an expense whose counter account changes.
+- **Switch on "The amount varies"** for bills that differ every month.
+- **Read in regularly.** A missed or unexpected debit then stands out at once.

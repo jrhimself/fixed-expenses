@@ -1,189 +1,145 @@
-# Erste Schritte — Fixed Expenses
+# Erste Schritte — Fixkosten
 
-## Was ist Fixed Expenses?
+## Was ist das?
 
-Fixed Expenses ist eine persönliche Finanz-App, mit der du deine wiederkehrenden monatlichen Kosten im Blick behältst — Miete, Abonnements, Versicherungen, Nebenkosten und alles andere, was regelmäßig von deinem Konto abgebucht wird.
+Fixkosten behält im Blick, was jeden Monat von selbst von deinem Konto abgeht: Hypothek oder Miete, Versicherungen,
+Abos, Energie. Du gibst deine Fixkosten einmal ein und liest danach deinen Kontoauszug als CSV-Datei ein. Die App
+sucht zu allen Fixkosten die Abbuchung und zeigt, was abgebucht ist, was noch kommt und was deine Aufmerksamkeit
+braucht.
 
-Das Prinzip ist einfach: Du erfasst deine Fixkosten einmalig, importierst deinen Kontoauszug als CSV-Datei, und die App ordnet Transaktionen automatisch den richtigen Kosten zu. Auf einen Blick siehst du, was bezahlt wurde, was noch offen ist und ob Beträge von deinen Erwartungen abweichen.
-
----
-
-## Erster Start
-
-Beim ersten Öffnen der App werden automatisch 12 Perioden für das aktuelle Jahr erstellt, basierend auf dem Gehaltsdatum 25. Eine Periode läuft vom einen Gehaltsdatum bis zum Tag vor dem nächsten — in der Regel ein Kalendermonat.
-
-Das Gehaltsdatum kannst du unter **⚙ Einstellungen** anpassen.
+Erst einmal mit erfundenen Daten umsehen? Starte `npm run demo` (siehe README).
 
 ---
 
-## Perioden verstehen
+## Das erste Mal
 
-Eine **Periode** entspricht einem Gehaltsintervall. Sie hat ein Startdatum (dein Gehaltsdatum) und ein Enddatum (der Tag vor dem nächsten Gehaltsdatum). Alle importierten Transaktionen werden der Periode zugeordnet, in die sie fallen.
+Beim ersten Start legt die App zwölf Zeiträume für dieses Jahr an, mit dem 25. als Gehaltstag. Ein **Zeitraum** läuft
+vom Gehaltstag bis zum Tag vor dem nächsten, zum Beispiel vom 25. Januar bis einschließlich 24. Februar.
 
-Beispiele:
-- 25. Jan → 24. Feb
-- 25. Feb → 24. Mär
-
-Wenn der Dezember beginnt, erinnert dich die App daran, Perioden für das nächste Jahr zu erstellen.
+Einen anderen Gehaltstag wählst du unter **Einstellungen → Gehaltstag**. Er gilt für Zeiträume, die du danach
+anlegst; bestehende Zeiträume ändern sich nicht.
 
 ---
 
-## Schritt 1 — Fixkosten erfassen
+## Drei Ansichten
 
-Bevor du Bankdaten importierst, erfasse zunächst alle deine wiederkehrenden Kosten. Gehe zum Dashboard und klicke auf **+ Fixkosten**.
-
-### Felder erklärt
-
-| Feld | Beschreibung |
+| Ansicht | Was du dort tust |
 |---|---|
-| **Name** | Ein erkennbares Label, z. B. *Netflix* oder *Miete* |
-| **Betrag (€)** | Der erwartete monatliche Betrag |
-| **Erwarteter Tag (1–31)** | Der Tag im Monat, an dem die Abbuchung normalerweise erfolgt |
-| **Kategorie** | Optionale Gruppierung, z. B. *Wohnen*, *Abonnements* |
-| **IBAN Gegenkonto** | Die IBAN, von der die Abbuchung stammt — die zuverlässigste Matching-Methode |
-| **Beschreibungsmuster** | Ein Textfragment oder regulärer Ausdruck, der in der Transaktionsbeschreibung vorkommt |
-| **Zulässige Betragsabweichung (€)** | Wie viel Euro der tatsächliche Betrag vom erwarteten abweichen darf, bevor die Zeile gelb markiert wird |
-| **Variabler Betrag** | Aktivieren, wenn der Betrag monatlich variiert (z. B. eine Kreditkartenabrechnung) — die Zeile wird dann nie gelb markiert |
+| **Zeitraum** | Die Fixkosten eines Zeitraums: was abgebucht ist, was noch kommt |
+| **Einblick** | Das Jahr in Balken, wohin das Geld geht und welche Beträge sich geändert haben |
+| **Einstellungen** | Gehaltstag, Zeiträume, alle Fixkosten, Sprache |
 
-### Matching-Priorität
-
-Die App versucht, jede importierte Transaktion in dieser Reihenfolge einer Fixkosten-Position zuzuordnen:
-
-1. **Beschreibungsmuster** — höchste Priorität; ein Regex- oder Textvergleich mit der Transaktionsbeschreibung
-2. **IBAN Gegenkonto** — exakte Übereinstimmung mit der IBAN; teilen sich mehrere Einträge dieselbe IBAN, wird der Betrag als zusätzliches Kriterium herangezogen
-3. **Name** — der Name der Fixkosten-Position wird in der Transaktionsbeschreibung gesucht
-4. **Betrag + erwarteter Tag** — der nächstgelegene Betrag in einem 15-Tage-Fenster um den erwarteten Tag
-
-**Tipp:** Die IBAN ist die zuverlässigste Matching-Methode. Du kannst die App das IBAN automatisch lernen lassen: Nach dem manuellen Verknüpfen einer Transaktion fragt die App, ob die IBAN für zukünftige Imports gespeichert werden soll — jedoch nur, wenn für diese Fixkosten-Position noch keine IBAN hinterlegt ist.
+Auf dem Handy wechselst du mit dem Menü unten, am Computer mit der Leiste links. Das orange **Plus** liest einen Auszug
+oder legt Fixkosten an. Die **Lupe** (oder `/` oder `Strg+K`) durchsucht alles: Fixkosten, Zeiträume, Befehle und
+Zeilen aus deinen Auszügen.
 
 ---
 
-## Schritt 2 — CSV aus deiner Bank exportieren
+## Schritt 1 — Fixkosten eingeben
 
-Jede Bank bietet eine Möglichkeit, den Transaktionsverlauf als CSV-Datei zu exportieren. Die genauen Schritte unterscheiden sich je nach Bank, der allgemeine Ablauf ist jedoch:
+Tippe auf **Plus → Neue Fixkosten**.
 
-1. Melde dich im Online-Banking-Portal oder der App deiner Bank an
-2. Navigiere zu deinem Girokonto / Hauptkonto
-3. Suche nach einer Option wie *Herunterladen*, *Exportieren*, *Transaktionen* oder *Kontoauszug*
-4. Wähle das **CSV**-Format (manchmal als *Excel* oder *Kommagetrennt* bezeichnet)
-5. Wähle den Datumsbereich, der der Periode entspricht, die du importieren möchtest
-6. Lade die Datei auf deinen Computer herunter
-
-**Unterstützte Banken:** ING, ABN AMRO, Rabobank, Sparkasse. Andere Banken funktionieren möglicherweise ebenfalls, wenn ihre CSV ein Standardformat verwendet (Datum, Beschreibung, Betrag, Gegenkonto).
-
-**Hinweis:** Exportiere möglichst immer nur eine Periode auf einmal. Transaktionen, die außerhalb aller bekannten Perioden liegen, werden automatisch übersprungen.
-
----
-
-## Schritt 3 — CSV importieren
-
-1. Klicke auf **CSV importieren** in der Seitenleiste
-2. Klicke auf *Datei auswählen* und wähle die heruntergeladene CSV-Datei
-3. Klicke auf **Vorschau** — die App zeigt alle Transaktionen, die in der Datei gefunden wurden
-4. Überprüfe die Liste und klicke auf **Importieren & zuordnen**
-
-Die App wird:
-- Alle gültigen Transaktionen in der aktuellen Periode speichern
-- So viele Transaktionen wie möglich automatisch Fixkosten zuordnen
-- Doppelte Transaktionen überspringen (die gleiche Datei kann gefahrlos zweimal importiert werden)
-- Transaktionen überspringen, die außerhalb aller bekannten Perioden liegen
-
-Nach dem Import wird das Dashboard sofort aktualisiert. Zugeordnete Kosten zeigen ein **Bezahlt**-Badge mit dem tatsächlichen Abbuchungsdatum und -betrag.
-
----
-
-## Das Dashboard
-
-Das Dashboard ist deine Hauptansicht. Es zeigt alle Fixkosten für die ausgewählte Periode.
-
-### Status-Badges
-
-| Status | Bedeutung |
+| Feld | Erklärung |
 |---|---|
-| **Offen** | Noch keine passende Transaktion gefunden |
-| **Erwartet** | Der erwartete Tag nähert sich, aber noch keine Transaktion eingegangen |
-| **Bezahlt** | Eine passende Transaktion wurde gefunden (oder manuell markiert) |
-| **Inaktiv** | Diese Kostenposition ist in dieser Periode nicht aktiv |
+| **Name** | Zum Beispiel *Miete* oder *Netflix* |
+| **Betrag pro Zeitraum** | Was du als Abbuchung erwartest |
+| **Der Betrag schwankt** | Einschalten für eine Rechnung, die jeden Monat anders ist; ein anderer Betrag braucht dann keine Aufmerksamkeit |
+| **Tag des Monats** | Wann die Abbuchung meistens kommt |
+| **Kategorie** | Wähle eine oder lege eine neue an |
+| **Gegenkonto (IBAN)** | Das Konto, das abbucht: die sicherste Art der Erkennung |
+| **Oder die Beschreibung enthält** | Ein Stück Text aus der Beschreibung der Bank, falls das Gegenkonto wechselt |
+| **Anderen Betrag erst melden ab** | Um wie viele Euro der Betrag abweichen darf, bevor die App nachfragt |
 
-### Summenleiste
+Neue Fixkosten beginnen in dem Zeitraum, in dem du sie anlegst. Frühere Zeiträume bleiben, wie sie waren.
 
-Oben im Dashboard siehst du drei Summen:
-- **Gesamt erwartet** — Summe aller aktiven Fixkosten für diese Periode
-- **Abgebucht** — Summe aller zugeordneten Transaktionen
-- **Noch offen** — die Differenz (was noch nicht zugeordnet wurde)
+### So erkennt die App eine Abbuchung
 
-### Filter
-
-Verwende die Filter oben, um nach Jahr, Periode, Kategorie, Status oder einem Suchbegriff einzuschränken.
-
-### Diagramme
-
-Klicke auf **Diagramme**, um eine visuelle Übersicht aufzuklappen:
-- **Verteilung nach Kategorie** — ein Donut-Diagramm der erwarteten Kosten pro Kategorie
-- **Erwartet vs. bezahlt pro Periode** — ein Balkendiagramm, das erwartete und tatsächliche Abbuchungen über alle Perioden des Jahres vergleicht
+In dieser Reihenfolge: die **Beschreibung**, dann das **Gegenkonto**, dann der **Name** der Fixkosten in der
+Beschreibung und zuletzt der **Betrag** um den erwarteten Tag. Die letzten beiden gelten nur für Fixkosten ohne
+Gegenkonto und ohne Beschreibung.
 
 ---
 
-## Zuordnungen verwalten
+## Schritt 2 — Einen Auszug einlesen
 
-### Zuordnung anzeigen
+1. Lade bei deiner Bank die Umsätze als **CSV** herunter (ING, ABN AMRO, Rabobank und Sparkasse werden erkannt).
+2. Ziehe die Datei auf das Fenster oder tippe auf **Plus → Kontoauszug lesen**.
+3. Du siehst zuerst, was in der Datei steht. Tippe auf **Auszug lesen**.
 
-Klicke bei einer bezahlten Position auf **•••** → **Zuordnung anzeigen**, um zu sehen, welche Transaktion zugeordnet wurde und nach welcher Regel (IBAN, Beschreibungsmuster oder Betrag + Tag).
-
-### Betragsabweichungen
-
-Wenn der zugeordnete Betrag mehr als die zulässige Abweichung vom erwarteten Betrag abweicht, wird die Zeile **gelb** markiert. Über den Detailbereich der Zuordnung kannst du:
-- **Als neuen Betrag akzeptieren** — aktualisiert den erwarteten Betrag dauerhaft für dieses Jahr
-- **Einmalig akzeptieren** — akzeptiert die Abweichung nur für diese Periode, ohne den erwarteten Betrag zu ändern
-
-### Manuelles Verknüpfen
-
-Wenn die automatische Zuordnung eine Position verfehlt hat, klicke auf **•••** → **Transaktion suchen**, um alle nicht verknüpften Transaktionen zu durchsuchen und manuell eine zu verknüpfen.
-
-Nach dem Verknüpfen fragt die App, ob die IBAN für zukünftige automatische Zuordnung gespeichert werden soll — jedoch nur, wenn für diese Fixkosten-Position noch keine IBAN hinterlegt ist.
-
-### Erneut zuordnen
-
-Klicke auf **•••** → **Erneut zuordnen**, um die automatische Zuordnung für eine einzelne Position neu durchzuführen. Nützlich, nachdem du eine IBAN oder ein Beschreibungsmuster hinzugefügt oder geändert hast.
-
-### Zuordnung aufheben
-
-Klicke im Detailbereich der Zuordnung auf **Zuordnung aufheben**, um die Verknüpfung zu entfernen und die Position wieder auf Offen zu setzen.
+Zeilen, die schon vorhanden sind, überspringt die App: dieselbe Datei zweimal einzulesen schadet nicht. Danach siehst
+du, was erkannt wurde und was noch eine Entscheidung braucht.
 
 ---
 
-## Einstellungen
+## Die Ansicht Zeitraum
 
-Öffne **⚙ Einstellungen** aus der Seitenleiste.
+- **Der Ring**: jedes Stück ist ein Fixkostenposten. Hell ist abgebucht, dunkel kommt noch, orange braucht
+  Aufmerksamkeit. Ziehe am Ring entlang, um auf einen Posten zu zeigen.
+- **Der Jahresstreifen** darüber: tippe auf einen Monat oder ziehe darüber, um zu einem anderen Zeitraum zu gehen.
+  Wischen über den Kopf oder die Pfeiltasten ← → tun dasselbe.
+- **Offen, abgebucht, erwartet**: tippe auf eine der drei Zahlen, um sie in den Ring zu setzen.
 
-### Gehaltsdatum
+Die Liste ist in Gruppen geteilt:
 
-Lege den Tag des Monats fest, an dem dein Gehalt eingeht. Dieser wird beim automatischen Erstellen von Perioden verwendet. Der Standardwert ist der 25.
+| Gruppe | Bedeutung |
+|---|---|
+| **Braucht Aufmerksamkeit** | Die Bank hat einen anderen Betrag abgebucht, oder eine Abbuchung blieb aus |
+| **Wartet auf Auszug** | Der Tag ist vorbei, aber dein letzter Auszug reicht noch nicht so weit |
+| **Kommt noch** | Der Tag kommt noch |
+| **Abgebucht** | Im Auszug gefunden oder selbst abgehakt |
+| **Übersprungen** | Zählt in diesem Zeitraum nicht mit |
+| **Ausgeschaltet** | Gehört nicht zu diesem Zeitraum |
 
-### Perioden für Jahr generieren
+### Was du mit einer Zeile tust
 
-Gib ein Jahr ein und klicke auf **12 Perioden generieren**. Die App erstellt 12 aufeinanderfolgende Perioden ab dem Gehaltsdatum. Bereits vorhandene Perioden werden übersprungen.
+| Handlung | Folge |
+|---|---|
+| **Tippen** | Alles zu diesem Posten: die Abbuchung, der Verlauf über das Jahr und die Aktionen |
+| **Nach rechts wischen** | Als abgebucht abhaken; bei einem anderen Betrag: diesen Betrag künftig erwarten |
+| **Nach links wischen** | Mehr Auswahl: die Transaktion suchen, auslassen, nur dieses Mal, lösen |
 
-### Jahr löschen
+Mit der Tastatur: `↑` `↓` wählt eine Zeile, die `Leertaste` hakt ab, `Enter` öffnet die Details, `N` legt Fixkosten an
+und `I` liest einen Auszug.
 
-Gib ein Jahr ein und klicke auf **Jahr löschen**, um alle Perioden und zugehörigen Transaktionen für dieses Jahr zu entfernen. Diese Aktion kann nicht rückgängig gemacht werden.
+Fast alles lässt sich zurücknehmen: nach einer Handlung steht unten ein paar Sekunden lang **Rückgängig**.
 
-### Vorhandene Perioden
+### Ein anderer Betrag
 
-Das Einstellungspanel zeigt alle Perioden mit einer Löschtaste (×) für jede einzelne.
+Hat die Bank mehr oder weniger abgebucht als erwartet, wählst du:
+
+- **Künftig (Betrag)**: gilt ab diesem Zeitraum; frühere Zeiträume behalten den alten Betrag.
+- **Nur dieses Mal**: der erwartete Betrag bleibt, wie er war.
+
+### Eine Abbuchung, die die App nicht gefunden hat
+
+Öffne den Posten und wähle **Transaktion suchen**. Der beste Treffer steht oben. Lass **Für das nächste Mal merken**
+eingeschaltet: das Gegenkonto kommt dann zu den Fixkosten, und künftig geht es von selbst.
+
+### Eine Lastschrift, die noch keine Fixkosten ist
+
+Eine Abbuchung, die es auch in einem früheren Zeitraum gab, bietet die App als Fixkosten an. Wähle **Als Fixkosten**
+oder ziehe die Karte auf einen bestehenden Posten, um sie damit zu verknüpfen.
+
+---
+
+## Ein neues Jahr
+
+Unter **Einstellungen → Zeiträume von (Jahr)** legst du die zwölf Zeiträume des nächsten Jahres an. Deine Fixkosten
+gehen so mit, wie sie am Ende dieses Jahres stehen. Fixkosten, die du im Lauf dieses Jahres hinzugefügt hast, sind im
+neuen Jahr zunächst ausgeschaltet: schalte sie in der Gruppe **Ausgeschaltet** ein.
 
 ---
 
 ## Sprache
 
-Die App unterstützt **Englisch**, **Niederländisch** und **Deutsch**. Verwende die Schaltflächen **EN / NL / DE** unten in der Seitenleiste zum Wechseln. Die Einstellung wird in deinem Browser gespeichert und beim nächsten Besuch berücksichtigt.
+Deutsch, Englisch und Niederländisch. Wechsle unter **Einstellungen → Sprache**; die Wahl bleibt auf diesem Gerät
+gespeichert.
 
 ---
 
 ## Tipps
 
-- **Beginne mit der IBAN.** Trage für möglichst viele Positionen das IBAN-Gegenkonto ein. Es ist die zuverlässigste Matching-Methode und vermeidet Mehrdeutigkeiten.
-- **Verwende Beschreibungsmuster für Kosten ohne feste IBAN.** Eine Mietzahlung vom privaten Konto des Vermieters enthält beispielsweise immer das Wort *Miete* oder eine Referenznummer in der Beschreibung.
-- **Lege eine Betragsabweichung fest** für Kosten, die leicht schwanken (z. B. ±€1 Rundungsdifferenzen).
-- **Aktiviere Variabler Betrag** für Kosten wie eine Kreditkartenabrechnung, bei der der Betrag jeden Monat variiert — so vermeidest du falsche gelbe Markierungen.
-- **Importiere regelmäßig.** Je öfter du importierst, desto leichter fällt es, Lücken und unerwartete Abbuchungen zu erkennen.
+- **Beginne mit dem Gegenkonto.** Das ist die sicherste Erkennung.
+- **Nutze die Beschreibung** für Kosten, deren Gegenkonto wechselt.
+- **Schalte „Der Betrag schwankt“ ein** für Rechnungen, die jeden Monat anders sind.
+- **Lies regelmäßig ein.** Eine verpasste oder unerwartete Abbuchung fällt dann sofort auf.
