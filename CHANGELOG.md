@@ -5,6 +5,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.1.0] - 2026-12-07
+
+### Added
+
+- Cloudflare Access as the sign-in on Cloudflare. With `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` set, the API checks the Access token on every call: signature, issuer, audience and expiry. The app then has no login screen of its own, "Log out" goes to Access's sign-out page, and an expired session shows "Sign in again", which leads back in through `/api/aanmelden`.
+
+### Changed
+
+- On Cloudflare the API no longer answers without a sign-in. With neither Cloudflare Access nor `AUTH_PASSWORD` and `AUTH_SECRET` set, every call gets a `503`. Before, a deployment without those secrets was open to anyone who knew the address. The local server (`npm start`, `npm run demo`) still runs without a password; `npm run dev` needs `DEV_BYPASS_AUTH=true` in `.dev.vars`, which only works on `localhost`.
+- `wrangler.toml` points at a new D1 database.
+
+---
+
 ## [2.0.0] - 2026-12-07
 
 A complete redesign of the interface. The data and the API stay compatible: an existing database works as it is.

@@ -2,6 +2,19 @@
 
 Keuzes van de eigenaar over deze app, met de datum. Nieuwste bovenaan.
 
+## 2026-12-07: terug naar Cloudflare, aanmelden met Cloudflare Access
+
+| Vraag | Keuze |
+| --- | --- |
+| Waar draait de app | **Weer op Cloudflare**: Pages met een D1-database in de EU (jurisdictie `eu`). De server op het thuisnetwerk vervalt zodra de data over is. |
+| Aanmelden | **Cloudflare Access.** De API controleert het Access-token bij elke aanroep. Het eigen wachtwoord blijft bestaan voor wie de app zelf host. |
+
+Wat daarmee ook vastligt:
+
+- Op Cloudflare antwoordt de API nooit zonder aanmelding: zonder Access en zonder wachtwoord geeft elke aanroep 503.
+- Het team-adres en de AUD van Access staan als instelling op het Pages-project, niet in deze openbare repo.
+- De app blijft op Pages; een ombouw naar Workers met static assets is een aparte keuze.
+
 ## 2026-12-07: redesign van de schil
 
 Mockup: [`docs/mockups/2026-12-07-redesign/`](mockups/2026-12-07-redesign/README.md). Die blijft staan als maatstaf.

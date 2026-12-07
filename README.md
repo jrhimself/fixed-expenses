@@ -239,6 +239,28 @@ npx wrangler d1 execute fixed-expenses-db --remote --file=schema.sql
 
 Go to the Cloudflare dashboard → Pages → Create a project → Connect to Git. Select this repository and set the build output directory to `public`. The app will be deployed automatically on every push to `main`.
 
+**4. Choose a sign-in**
+
+On Cloudflare the app does not answer without a sign-in: until one of these two is set up, every API call gets a `503`.
+
+- **A password of the app itself.** Set two secrets on the Pages project; the app then shows its own login screen.
+
+  ```bash
+  npx wrangler pages secret put AUTH_PASSWORD --project-name <your-project>
+  npx wrangler pages secret put AUTH_SECRET --project-name <your-project>
+  ```
+
+- **Cloudflare Access.** Put a self-hosted Access application in front of the app's address (Zero Trust → Access → Applications) and tell the app which one it is. The app then checks the Access token on every API call and has no login screen of its own.
+
+  ```bash
+  npx wrangler pages secret put ACCESS_TEAM_DOMAIN --project-name <your-project>   # yourteam.cloudflareaccess.com
+  npx wrangler pages secret put ACCESS_AUD --project-name <your-project>           # the application's Audience (AUD) tag
+  ```
+
+  Several applications in front of the same app (for example one per address): put their AUD tags in `ACCESS_AUD`, separated by commas. When Access is set up, the password is not used.
+
+To try the Cloudflare runtime on your own machine (`npm run dev`), put `DEV_BYPASS_AUTH=true` in `.dev.vars`. That switch only works on `localhost`.
+
 ---
 
 ## License
