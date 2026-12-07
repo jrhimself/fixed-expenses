@@ -124,7 +124,8 @@ app.all('/api/*', async (req, res) => {
       duplex: 'half',
     });
 
-    const response = await onRequest({ request: fetchRequest, env });
+    // selfHosted: on this server a sign-in is the owner's choice; on Cloudflare the API refuses to run without one.
+    const response = await onRequest({ request: fetchRequest, env, selfHosted: true });
 
     res.status(response.status);
     response.headers.forEach((val, key) => res.setHeader(key, val));

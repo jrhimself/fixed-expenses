@@ -37,6 +37,7 @@ function getCookie(request, name) {
 import { autoMatch } from '../../lib/automatch.js';
 import { parseEuropeanAmount, parseDate, parseCSV } from '../../lib/csv.js';
 import { vindKandidaten } from '../../lib/kandidaten.js';
+import { accessConfigured, checkAccess, isLocalHost } from '../../lib/access.js';
 
 function mapBankRow(row) {
   const keys = Object.keys(row);
@@ -1317,8 +1318,30 @@ export async function onRequest(context) {
     return new Response(null, { status: 204 });
   }
 
+  // The way back in when a session behind Cloudflare Access has expired: Access signs in on this path and the app
+  // sends the browser home. It gives nothing away, so it needs no check of its own.
+  if (path === '/aanmelden' && method === 'GET') {
+    return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });
+  }
+
   const authSecret = env.AUTH_SECRET;
   const authPassword = env.AUTH_PASSWORD;
+
+  // Who may come in. Cloudflare Access when it is set up, otherwise the app's own password. Without either the API
+  // only answers on its own server (server.js) or on a developer's machine: never open on a public address.
+  const lokaalOpen = env.DEV_BYPASS_AUTH === 'true' && isLocalHost(url.hostname);
+  if (accessConfigured(env) && !lokaalOpen) {
+    const oordeel = await checkAccess(request, env);
+    if (path === '/auth/check' && method === 'GET') {
+      return Response.json({ authenticated: oordeel.ok, enabled: false, access: true });
+    }
+    if (!oordeel.ok) return Response.json({ error: oordeel.reason }, { status: oordeel.status });
+    if (path === '/auth/login' || path === '/auth/logout') return Response.json({ ok: true });
+    return route(path, method, request, env, url);
+  }
+  if (!(authSecret && authPassword) && !lokaalOpen && context.selfHosted !== true) {
+    return Response.json({ error: 'Aanmelden is niet ingesteld' }, { status: 503 });
+  }
 
   // Login endpoint — geen auth nodig
   if (path === '/auth/login' && method === 'POST') {
@@ -1369,6 +1392,10 @@ export async function onRequest(context) {
     }
   }
 
+  return route(path, method, request, env, url);
+}
+
+async function route(path, method, request, env, url) {
   try {
     let response = null;
 

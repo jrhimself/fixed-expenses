@@ -4,7 +4,7 @@
 import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js';
 import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js';
 
-const VERSIE = '2.0.0';
+const VERSIE = '2.1.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
@@ -135,8 +135,10 @@ async function api(pad, { method = 'GET', body, form } = {}) {
     toonVerlopen();
     throw new Verlopen();
   }
-  if (r.status === 401 && !pad.startsWith('/auth/')) {
-    toonLogin();
+  // Behind Cloudflare Access the API refuses a missing or wrong token itself: the way back is the same link.
+  if ((r.status === 401 || (r.status === 403 && S.auth.access)) && !pad.startsWith('/auth/')) {
+    if (S.auth.access) toonVerlopen();
+    else toonLogin();
     throw new Verlopen();
   }
   let data = null;
@@ -1362,7 +1364,7 @@ function instellingenHTML() {
     </ul></section>
     <section class="blok"><header class="blok__kop"><h2 class="k">${t('inst.apparaat')}</h2></header><ul class="kaart">
       ${rij('taal', t('inst.taal'), TALEN.find(([code]) => code === taal())[1], 'data-act="taal"')}
-      ${S.auth.enabled ? rij('uit', t('inst.uitloggen'), '', 'data-act="uitloggen"', { klasse: 'irij--rood' }) : ''}
+      ${S.auth.enabled || S.auth.access ? rij('uit', t('inst.uitloggen'), '', 'data-act="uitloggen"', { klasse: 'irij--rood' }) : ''}
     </ul></section>
     <p class="versie">${t('app.naam')} ${VERSIE}${location.hostname.endsWith('.pages.dev') ? '-preview' : ''}</p>
   </section>`;
@@ -1865,6 +1867,8 @@ const ACT = {
   },
   taal: () => bladTaal(),
   uitloggen: async () => {
+    // Behind Cloudflare Access signing out is Access's own page.
+    if (S.auth.access) return location.assign('/cdn-cgi/access/logout');
     try {
       await post('/auth/logout');
       toonLogin();
@@ -2092,6 +2096,8 @@ function toonLogin() {
   $('#login-ww').focus();
 }
 function toonVerlopen() {
+  sluitBlad();
+  sluitPalet();
   $('#app').hidden = true;
   $('#login').hidden = true;
   $('#verlopen').hidden = false;
@@ -2158,7 +2164,7 @@ async function start() {
   vertaalPagina();
   try {
     S.auth = await api('/auth/check');
-    if (!S.auth.authenticated) return toonLogin();
+    if (!S.auth.authenticated) return S.auth.access ? toonVerlopen() : toonLogin();
     await startApp();
   } catch (e) {
     if (e instanceof Verlopen) return;
