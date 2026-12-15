@@ -4,7 +4,7 @@
 import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js';
 import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js';
 
-const VERSIE = '2.2.0';
+const VERSIE = '2.2.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
