@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import fs from 'fs';
+import { D1Database } from './lib/d1-sqlite.js';
 
 // Load .env file if present (no external dependency needed)
 try {
@@ -26,60 +27,6 @@ db.exec('PRAGMA foreign_keys = ON');
 
 const schema = fs.readFileSync(join(__dirname, 'schema.sql'), 'utf8');
 db.exec(schema);
-
-// ===== D1 shim =====
-// Mimics the Cloudflare D1 API so the existing route handler works unchanged.
-
-class D1Statement {
-  constructor(db, sql, params = []) {
-    this._db = db;
-    this._sql = sql;
-    this._params = params;
-  }
-
-  bind(...params) {
-    return new D1Statement(this._db, this._sql, params);
-  }
-
-  async all() {
-    return { results: this._db.prepare(this._sql).all(...this._params) };
-  }
-
-  async first() {
-    return this._db.prepare(this._sql).get(...this._params) ?? null;
-  }
-
-  async run() {
-    const info = this._db.prepare(this._sql).run(...this._params);
-    return { meta: { last_row_id: Number(info.lastInsertRowid), changes: info.changes } };
-  }
-
-  _execSync() {
-    return this._db.prepare(this._sql).run(...this._params);
-  }
-}
-
-class D1Database {
-  constructor(db) {
-    this._db = db;
-  }
-
-  prepare(sql) {
-    return new D1Statement(this._db, sql);
-  }
-
-  async batch(statements) {
-    this._db.exec('BEGIN');
-    try {
-      const results = statements.map(s => s._execSync());
-      this._db.exec('COMMIT');
-      return results;
-    } catch (e) {
-      this._db.exec('ROLLBACK');
-      throw e;
-    }
-  }
-}
 
 // ===== Load route handler =====
 
