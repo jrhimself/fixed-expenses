@@ -39,6 +39,7 @@ New to Fixed Expenses? The getting started guides walk you through setting up yo
 - **Periods** — Budget periods based on your salary day; made on first start and per year
 - **Year by year** — Each year keeps its own amounts; a new year starts from where the last one ended
 - **Insight** — The year in bars, the split by category and the amounts that changed
+- **On the home screen** — Add it to the home screen of a phone and it opens as an app of its own, with its own icon
 - **Three languages** — English, Dutch and German; the choice is kept in the browser
 - **Nothing from elsewhere** — Fonts, icons and scripts all come from the app itself; no trackers
 
