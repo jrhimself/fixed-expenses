@@ -5,6 +5,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.3.0] - 2026-12-15
+
+### Changed
+
+- A change made from a period on (a new amount, switching off, a remembered counter account, an edit) now also holds in the later years that already have periods, as long as such a year still had the old value. Before, it stopped at the end of the year: a year whose periods were made early kept the old amount for good. A value a later year has of its own stays, and so does an expense that is switched off there. A value for the start of a year, such as switching a new expense off in earlier years, stays in that year.
+
+### Fixed
+
+- "Fill in the missing ones" for a year also repairs the periods an older version made on a server east of Greenwich: they ended one day early, and that day belonged to no period. Each gets its full length back, unless another period already holds that day. The ids stay, so the transactions stay with their period.
+- A change from a period on, saved on top of a row that left a field empty, no longer empties the category, counter account or description pattern from that period on.
+
+### Internal
+
+- Period dates are worked out on calendar days alone (`lib/periodes.js`), and a change to a year is taken along into later years in `lib/jaren.js`, both with tests. The D1 stand-in of the local server moved to `lib/d1-sqlite.js`, so the tests run the API on a real SQLite database.
+
+---
+
 ## [2.2.1] - 2026-12-15
 
 ### Fixed

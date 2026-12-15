@@ -38,6 +38,8 @@ import { autoMatch } from '../../lib/automatch.js';
 import { parseEuropeanAmount, parseDate, parseCSV } from '../../lib/csv.js';
 import { vindKandidaten } from '../../lib/kandidaten.js';
 import { accessConfigured, checkAccess, isLocalHost } from '../../lib/access.js';
+import { periodesVanJaar, eindigtEenDagTeVroeg } from '../../lib/periodes.js';
+import { VELDEN, JAARSTART, standEindJaar, draagDoor } from '../../lib/jaren.js';
 
 function mapBankRow(row) {
   const keys = Object.keys(row);
@@ -134,30 +136,43 @@ async function handleLasten(path, method, request, env) {
   // PUT /lasten/:id/jaar/:jaar  (must be before /lasten/:id)
   if ((m = matchPath('/lasten/:id/jaar/:jaar', path)) && method === 'PUT') {
     const { naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, afwijking_drempel, variabel, vanaf_datum } = await request.json();
-    const effectiefVanaf = vanaf_datum || '0000-00-00';
-    // Use the most recent applicable override as base to preserve other field values
-    const bestaand = await env.DB.prepare(
-      'SELECT * FROM vaste_last_jaar_overrides WHERE last_id=? AND jaar=? AND vanaf_datum<=? ORDER BY vanaf_datum DESC LIMIT 1'
-    ).bind(m.id, m.jaar, effectiefVanaf).first();
-    const globaal = await env.DB.prepare('SELECT * FROM vaste_lasten WHERE id=?').bind(m.id).first();
-    const base = bestaand || globaal || {};
-    await env.DB.prepare(`
-      INSERT OR REPLACE INTO vaste_last_jaar_overrides
-        (last_id, jaar, vanaf_datum, naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, afwijking_drempel, variabel)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
-      m.id, m.jaar, effectiefVanaf,
-      naam ?? base.naam ?? null,
-      bedrag ?? base.bedrag ?? null,
-      categorie ?? base.categorie ?? '',
-      verwachte_dag ?? base.verwachte_dag ?? null,
-      iban_tegenrekening ?? base.iban_tegenrekening ?? '',
-      omschrijving_patroon ?? base.omschrijving_patroon ?? '',
-      actief ?? base.actief ?? null,
-      afwijking_drempel !== undefined ? afwijking_drempel : (base.afwijking_drempel ?? null),
-      variabel !== undefined ? variabel : (base.variabel ?? null)
-    ).run();
-    return Response.json({ ok: true });
+    const lastId = parseInt(m.id);
+    const jaar = parseInt(m.jaar);
+    const effectiefVanaf = vanaf_datum || JAARSTART;
+    const [globaal, { results: rijen }, { results: jaarRijen }] = await Promise.all([
+      env.DB.prepare('SELECT * FROM vaste_lasten WHERE id=?').bind(lastId).first(),
+      env.DB.prepare('SELECT * FROM vaste_last_jaar_overrides WHERE last_id=?').bind(lastId).all(),
+      env.DB.prepare('SELECT DISTINCT CAST(substr(start_datum, 1, 4) AS INTEGER) AS jaar FROM periodes').all(),
+    ]);
+    // The most recent applicable row of this year as base, so the fields this call leaves out keep their value.
+    // A field that row leaves empty falls back to the expense itself, as it does in the overviews.
+    const bestaand = rijen
+      .filter(r => r.jaar === jaar && r.vanaf_datum <= effectiefVanaf)
+      .sort((a, b) => (a.vanaf_datum < b.vanaf_datum ? 1 : -1))[0];
+    const base = Object.fromEntries(VELDEN.map(v => [v, bestaand?.[v] ?? globaal?.[v] ?? null]));
+    const rij = {
+      last_id: lastId, jaar, vanaf_datum: effectiefVanaf,
+      naam: naam ?? base.naam ?? null,
+      bedrag: bedrag ?? base.bedrag ?? null,
+      categorie: categorie ?? base.categorie ?? '',
+      verwachte_dag: verwachte_dag ?? base.verwachte_dag ?? null,
+      iban_tegenrekening: iban_tegenrekening ?? base.iban_tegenrekening ?? '',
+      omschrijving_patroon: omschrijving_patroon ?? base.omschrijving_patroon ?? '',
+      actief: actief ?? base.actief ?? null,
+      afwijking_drempel: afwijking_drempel !== undefined ? afwijking_drempel : (base.afwijking_drempel ?? null),
+      variabel: variabel !== undefined ? variabel : (base.variabel ?? null),
+    };
+
+    // A change from a period on also holds in the later years that already have periods, where they still follow
+    // the old value. A value for the start of a year (no period) is that year's own and stays there.
+    const voor = standEindJaar(rijen, globaal, jaar);
+    const rijenNa = rijen.filter(r => !(r.jaar === jaar && r.vanaf_datum === effectiefVanaf)).concat(rij);
+    const doorgedragen = effectiefVanaf === JAARSTART
+      ? []
+      : draagDoor({ lastId, globaal, rijen: rijenNa, jaar, voor, jaren: jaarRijen.map(r => r.jaar) });
+
+    await env.DB.batch([rij, ...doorgedragen].map(r => schrijfJaarOverride(r, env)));
+    return Response.json({ ok: true, doorgedragen: doorgedragen.length });
   }
 
   // PUT /lasten/:id
@@ -248,6 +263,18 @@ function applyJaarOverridesOpLasten(lasten, jaarOverrides, periodeDatum = '9999-
       if (o.variabel != null) merged.variabel = o.variabel;
       return merged;
     });
+}
+
+function schrijfJaarOverride(r, env) {
+  return env.DB.prepare(`
+    INSERT OR REPLACE INTO vaste_last_jaar_overrides
+      (last_id, jaar, vanaf_datum, naam, bedrag, categorie, verwachte_dag, iban_tegenrekening, omschrijving_patroon, actief, afwijking_drempel, variabel)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    r.last_id, r.jaar, r.vanaf_datum, r.naam ?? null, r.bedrag ?? null, r.categorie ?? null, r.verwachte_dag ?? null,
+    r.iban_tegenrekening ?? null, r.omschrijving_patroon ?? null, r.actief ?? null, r.afwijking_drempel ?? null,
+    r.variabel ?? null
+  );
 }
 
 // A year that gets its first periods takes the fixed expenses along from the nearest year that has its own values.
@@ -379,44 +406,44 @@ async function handlePeriodes(path, method, request, env) {
     const dagRow = await env.DB.prepare("SELECT waarde FROM instellingen WHERE sleutel='salaris_dag'").first();
     const dag = Math.max(1, Math.min(31, parseInt(dagRow?.waarde) || 25));
 
-    function daysInMonth(y, mo) { return new Date(y, mo + 1, 0).getDate(); }
-
     const hadPeriodes = await env.DB.prepare('SELECT 1 FROM periodes WHERE start_datum LIKE ? LIMIT 1').bind(`${jaar}-%`).first();
 
-    let aangemaakt = 0, overgeslagen = 0;
-    const inserts = [];
+    let aangemaakt = 0, overgeslagen = 0, hersteld = 0;
+    const schrijf = [];
 
-    for (let mo = 0; mo < 12; mo++) {
-      const startDag = Math.min(dag, daysInMonth(jaar, mo));
-      const startDatum = `${jaar}-${String(mo + 1).padStart(2, '0')}-${String(startDag).padStart(2, '0')}`;
-
-      const volgendM = (mo + 1) % 12;
-      const volgendJaar = mo < 11 ? jaar : jaar + 1;
-      const volgendStartDag = Math.min(dag, daysInMonth(volgendJaar, volgendM));
-      // In UTC: with a local date, toISOString() gives the day before on a server east of Greenwich,
-      // and every period would end a day early.
-      const volgendeStart = new Date(Date.UTC(volgendJaar, volgendM, volgendStartDag));
-      volgendeStart.setUTCDate(volgendeStart.getUTCDate() - 1);
-      const eindDatum = volgendeStart.toISOString().slice(0, 10);
-
-      const bestaatAl = await env.DB.prepare('SELECT id FROM periodes WHERE start_datum=? LIMIT 1').bind(startDatum).first();
-      if (bestaatAl) { overgeslagen++; continue; }
+    for (const p of periodesVanJaar(jaar, dag)) {
+      const bestaand = await env.DB.prepare('SELECT * FROM periodes WHERE start_datum=? LIMIT 1').bind(p.start_datum).first();
+      if (bestaand) {
+        overgeslagen++;
+        // Made before 2.0.0 on a server east of Greenwich: it ends one day early, and that day belongs to no
+        // period. It gets its full length back, unless another period already holds that day.
+        if (eindigtEenDagTeVroeg(bestaand, p)) {
+          const bezet = await env.DB.prepare(
+            'SELECT id FROM periodes WHERE id != ? AND start_datum <= ? AND eind_datum >= ? LIMIT 1'
+          ).bind(bestaand.id, p.eind_datum, p.eind_datum).first();
+          if (!bezet) {
+            schrijf.push(env.DB.prepare('UPDATE periodes SET eind_datum=? WHERE id=?').bind(p.eind_datum, bestaand.id));
+            hersteld++;
+          }
+        }
+        continue;
+      }
 
       const heeftOverlap = await env.DB.prepare(
         'SELECT id FROM periodes WHERE start_datum <= ? AND eind_datum >= ? LIMIT 1'
-      ).bind(eindDatum, startDatum).first();
+      ).bind(p.eind_datum, p.start_datum).first();
       if (heeftOverlap) { overgeslagen++; continue; }
 
-      inserts.push(env.DB.prepare('INSERT INTO periodes (start_datum, eind_datum) VALUES (?, ?)').bind(startDatum, eindDatum));
+      schrijf.push(env.DB.prepare('INSERT INTO periodes (start_datum, eind_datum) VALUES (?, ?)').bind(p.start_datum, p.eind_datum));
       aangemaakt++;
     }
 
-    if (inserts.length) await env.DB.batch(inserts);
+    if (schrijf.length) await env.DB.batch(schrijf);
 
     // A year that had no periods yet takes the fixed expenses along from the year before
     if (!hadPeriodes && aangemaakt) await kopieerJaarOverridesIndienNieuw(jaar, env);
 
-    return Response.json({ aangemaakt, overgeslagen });
+    return Response.json({ aangemaakt, overgeslagen, hersteld });
   }
 
   // GET /periodes/jaar/:jaar/overzicht  (must be before /:id patterns)
