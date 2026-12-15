@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Vaste lasten",
+  "short_name": "Vaste lasten",
+  "description": "Wat er elke maand vanzelf van je rekening gaat, en of het al af is.",
+  "lang": "nl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A2129",
+  "theme_color": "#0A2129",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

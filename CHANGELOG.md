@@ -5,6 +5,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.2.0] - 2026-12-15
+
+### Added
+
+- The app can go on the home screen of a phone: a web app manifest (`manifest.webmanifest`), icons of 192 and 512 pixels, a maskable icon for Android and an icon for the iPhone, all drawn from the ring of the favicon by `npm run icons` (`scripts/iconen.mjs`, no extra packages). On the home screen it opens without the browser bar.
+- The manifest is fetched with credentials (`crossorigin="use-credentials"`): behind Cloudflare Access a manifest fetched without the session cookie gets the sign-in page instead.
+- On an iPhone the installed app runs under the clock (`black-translucent`) with a strip in the colour of the header at the top edge, which keeps the blur of iOS 26 off the first line.
+
+---
+
 ## [2.1.0] - 2026-12-07
 
 ### Added

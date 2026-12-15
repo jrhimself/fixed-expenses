@@ -46,6 +46,16 @@ ul { list-style: none; padding: 0; }
 .band__knop:hover { color: var(--rand-fg); }
 .inhoud { overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--fg); padding: 14px 20px 132px; outline: none; border-radius: 24px 24px 0 0; }
 
+/* Installed on an iPhone, iOS 26 lays a blur over the top edge of a home-screen app. A fixed, opaque, full-width
+   element at the top edge makes WebKit drop it, and the header starts below that strip. Only in the installed app on
+   a phone: a browser tab has no blur. Under the dimmer (40), so an open sheet darkens it too. */
+.statusband { display: none; }
+@media (display-mode: standalone) and (max-width: 899px) {
+  .statusband { display: block; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--rand); }
+  .band { height: calc(68px + env(safe-area-inset-top, 0px)); padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .login { padding-top: calc(36px + env(safe-area-inset-top, 0px)); }
+}
+
 .pil { position: fixed; z-index: 20; left: 20px; right: 92px; bottom: max(18px, env(safe-area-inset-bottom, 0px)); height: 60px; padding: 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: 999px; background: color-mix(in srgb, var(--rand-2) 80%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid var(--rand-lijn); box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
 .pil__gloed { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: 999px; background: rgb(255 106 26 / .17); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s var(--veer); }
 .pil button { position: relative; display: grid; place-items: center; border-radius: 999px; color: var(--rand-zacht); transition: color .2s, transform .15s; }

@@ -1,6 +1,6 @@
 {
   "name": "vaste-lasten",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Fixed Expenses — personal finance app for tracking recurring costs",
   "type": "module",
   "engines": {
@@ -10,6 +10,7 @@
     "start": "node server.js",
     "dev": "wrangler pages dev public",
     "demo": "node scripts/demo.mjs",
+    "icons": "node scripts/iconen.mjs",
     "test": "vitest run",
     "lint": "eslint public/ functions/ lib/ test/ scripts/"
   },
