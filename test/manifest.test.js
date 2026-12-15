@@ -50,6 +50,12 @@ describe('the page head', () => {
     expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
     expect(html).toContain('<div class="statusband" aria-hidden="true"></div>');
   });
+  it('gives the installed app the full screen height, not 100dvh that iOS makes one status bar short', () => {
+    const css = readFileSync(join(pub, 'style.css'), 'utf8');
+    const blok = css.match(/@media \(display-mode: standalone\) \{([^@]*?)\n\}/);
+    expect(blok).not.toBeNull();
+    expect(blok[1]).toContain('html, body, .app { height: 100vh; }');
+  });
   it('loads every file with the version of the app', () => {
     const versie = JSON.parse(readFileSync(join(pub, '..', 'package.json'), 'utf8')).version;
     const gevonden = [...html.matchAll(/\?v=([0-9.]+)/g)].map((m) => m[1]);

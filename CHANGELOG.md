@@ -5,6 +5,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.2.1] - 2026-12-15
+
+### Fixed
+
+- On an iPhone the app on the home screen stopped one status bar above the bottom edge, with the menu that much too high: running under the clock, iOS left the status bar out of `100dvh` at launch. The installed app now takes the full `100vh` for the page; a browser tab keeps `100dvh`.
+
+---
+
 ## [2.2.0] - 2026-12-15
 
 ### Added
