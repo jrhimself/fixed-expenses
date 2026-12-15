@@ -5,6 +5,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.2.2] - 2026-12-15
+
+### Fixed
+
+- Re-matching no longer takes a late payment away from its own period. A debit from the last days before a period that matched a fixed expense was moved into that next period whenever its date lay near the expected day, even when the period it falls in had no other payment for that expense: that period then showed the expense as open. Now such a debit only moves forward when its own period does not need it: that period already has another payment for the expense (a debit or a check mark), or skips it, or has it switched off. An early payment, made a few days before the period it belongs to while the previous period was already paid, still moves along. This holds for "Re-match" of a whole period and for looking up one expense again.
+
+### Changed
+
+- The SQLite stand-in for D1 that the local server uses moved to `lib/d1-sqlite.js`, so the tests run the re-matching routes on a real database.
+
+---
+
 ## [2.2.1] - 2026-12-15
 
 ### Fixed

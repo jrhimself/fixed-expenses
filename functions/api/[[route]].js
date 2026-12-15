@@ -216,6 +216,55 @@ function datumBinnenVerwachtingsvenster(transactieDatum, verwachteDag, periodeSt
   return daysDiff <= 15;
 }
 
+// A debit dated in the last days before a period (a rand-transactie) can be the early payment for that period, but
+// it can just as well be the late payment of the period it falls in. It only moves forward when that own period
+// does not need it: the period already has another payment for the same expense (a debit or a check mark), or it
+// skips the expense, or has it switched off. Otherwise moving it would leave its own period open.
+// Re-matching writes its changes at the end, so `zet` records every link it makes: the check sees those too.
+async function maakRandToets(env, lasten) {
+  const { results: periodes } = await env.DB.prepare('SELECT id, start_datum, eind_datum FROM periodes ORDER BY start_datum').all();
+  const gewijzigd = new Map(); // transactie id -> { periodeId, lastId } as this re-match leaves it
+  const gelezen = new Map(); // periode id -> what the database holds for it
+  const overridesPerJaar = new Map();
+
+  function leesPeriode(periode) {
+    if (!gelezen.has(periode.id)) gelezen.set(periode.id, (async () => {
+      const jaar = Number(periode.start_datum.slice(0, 4));
+      if (!overridesPerJaar.has(jaar)) {
+        overridesPerJaar.set(jaar, env.DB.prepare('SELECT * FROM vaste_last_jaar_overrides WHERE jaar=?').bind(jaar).all().then(r => r.results));
+      }
+      const [{ results: gekoppeld }, { results: overgeslagen }, { results: inactief }, jaarOverrides] = await Promise.all([
+        env.DB.prepare('SELECT id, gekoppeld_last_id FROM bank_transacties WHERE periode_id=? AND gekoppeld_last_id IS NOT NULL').bind(periode.id).all(),
+        env.DB.prepare('SELECT last_id FROM periode_overgeslagen WHERE periode_id=?').bind(periode.id).all(),
+        env.DB.prepare('SELECT last_id FROM vaste_last_periode_actief WHERE periode_id=? AND actief=0').bind(periode.id).all(),
+        overridesPerJaar.get(jaar),
+      ]);
+      const nietNodig = new Set([...overgeslagen, ...inactief].map(r => r.last_id));
+      const actief = new Set(applyJaarOverridesOpLasten(lasten, jaarOverrides, periode.start_datum).map(l => l.id));
+      for (const l of lasten) if (!actief.has(l.id)) nietNodig.add(l.id);
+      return { gekoppeld, nietNodig };
+    })());
+    return gelezen.get(periode.id);
+  }
+
+  return {
+    zet(transactieId, periodeId, lastId) {
+      gewijzigd.set(transactieId, { periodeId, lastId });
+    },
+    async magVooruit(transactie, lastId) {
+      // The period the debit falls in, found the way the import finds it.
+      const eigen = periodes.find(p => transactie.datum >= p.start_datum && (!p.eind_datum || transactie.datum <= p.eind_datum));
+      if (!eigen) return true;
+      const { gekoppeld, nietNodig } = await leesPeriode(eigen);
+      if (nietNodig.has(lastId)) return true;
+      const betaalt = (id, nu) => id !== transactie.id && nu.periodeId === eigen.id && nu.lastId === lastId;
+      if (gekoppeld.some(r => betaalt(r.id, gewijzigd.get(r.id) ?? { periodeId: eigen.id, lastId: r.gekoppeld_last_id }))) return true;
+      for (const [id, nu] of gewijzigd) if (betaalt(id, nu)) return true;
+      return false;
+    },
+  };
+}
+
 function applyJaarOverridesOpLasten(lasten, jaarOverrides, periodeDatum = '9999-99-99') {
   if (!jaarOverrides.length) return lasten;
 
@@ -803,6 +852,7 @@ async function handlePeriodes(path, method, request, env) {
 
     let gematcht = 0;
     const alleUpdates = [];
+    const rand = await maakRandToets(env, lasten);
 
     for (const p of volgendePeriodes) {
       const effectieveLastenPeriode = applyJaarOverridesOpLasten(lasten, jaarOverrides, p.start_datum);
@@ -821,16 +871,20 @@ async function handlePeriodes(path, method, request, env) {
         const matchId = autoMatch(t, matchbare, p);
         if (matchId === lastId) {
           alleUpdates.push(env.DB.prepare('UPDATE bank_transacties SET gekoppeld_last_id=? WHERE id=?').bind(matchId, t.id));
+          rand.zet(t.id, p.id, matchId);
           gematcht++;
         }
       }
-      // Rand-transacties uit vorige periode: als ze matchen én datum dicht bij verwachte dag ligt, verplaats naar deze periode
+      // Rand-transacties uit vorige periode: verplaats naar deze periode als ze matchen, de datum dicht bij de verwachte
+      // dag ligt én hun eigen periode ze niet nodig heeft (maakRandToets)
       for (const t of randTransacties) {
         const matchId = autoMatch(t, matchbare, p);
         if (matchId === lastId) {
           const last = matchbare.find(l => l.id === matchId);
           if (!datumBinnenVerwachtingsvenster(t.datum, last?.verwachte_dag, p.start_datum)) continue;
+          if (!(await rand.magVooruit(t, matchId))) continue;
           alleUpdates.push(env.DB.prepare('UPDATE bank_transacties SET gekoppeld_last_id=?, periode_id=? WHERE id=?').bind(matchId, p.id, t.id));
+          rand.zet(t.id, p.id, matchId);
           gematcht++;
         }
       }
@@ -854,6 +908,7 @@ async function handlePeriodes(path, method, request, env) {
 
     let gematcht = 0, hermatcht = 0;
     const alleUpdates = [];
+    const rand = await maakRandToets(env, lasten);
 
     for (const p of volgendePeriodes) {
       const effectieveLastenPeriode = applyJaarOverridesOpLasten(lasten, jaarOverrides, p.start_datum);
@@ -873,15 +928,19 @@ async function handlePeriodes(path, method, request, env) {
         const lastId = autoMatch(t, matchbare, p);
         if (lastId) { gematcht++; alGematchteLastIds.add(lastId); }
         alleUpdates.push(env.DB.prepare('UPDATE bank_transacties SET gekoppeld_last_id=? WHERE id=?').bind(lastId ?? null, t.id));
+        rand.zet(t.id, p.id, lastId ?? null);
         hermatcht++;
       }
-      // Rand-transacties: alleen verplaatsen als datum dicht bij verwachte dag ligt én periode nog geen match heeft
+      // Rand-transacties: alleen verplaatsen als datum dicht bij verwachte dag ligt, deze periode nog geen match heeft
+      // én hun eigen periode ze niet nodig heeft (maakRandToets)
       for (const t of randTransacties) {
         const lastId = autoMatch(t, matchbare, p);
         if (lastId && !alGematchteLastIds.has(lastId)) {
           const last = matchbare.find(l => l.id === lastId);
           if (!datumBinnenVerwachtingsvenster(t.datum, last?.verwachte_dag, p.start_datum)) continue;
+          if (!(await rand.magVooruit(t, lastId))) continue;
           alleUpdates.push(env.DB.prepare('UPDATE bank_transacties SET gekoppeld_last_id=?, periode_id=? WHERE id=?').bind(lastId, p.id, t.id));
+          rand.zet(t.id, p.id, lastId);
           alGematchteLastIds.add(lastId);
           gematcht++;
           hermatcht++;
