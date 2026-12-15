@@ -61,6 +61,9 @@ describe('the page head', () => {
     const gevonden = [...html.matchAll(/\?v=([0-9.]+)/g)].map((m) => m[1]);
     expect(gevonden.length).toBeGreaterThan(0);
     expect(new Set(gevonden)).toEqual(new Set([versie]));
-    expect(readFileSync(join(pub, 'app.js'), 'utf8')).toContain(`const VERSIE = '${versie}';`);
+    const app = readFileSync(join(pub, 'app.js'), 'utf8');
+    expect(app).toContain(`const VERSIE = '${versie}';`);
+    // The modules it loads carry it too: a new app.js with an old logica.js from the cache would not start.
+    expect([...app.matchAll(/^import .* from '(.+)';/gm)].map((m) => m[1])).toEqual([`./logica.js?v=${versie}`, `./i18n.js?v=${versie}`]);
   });
 });

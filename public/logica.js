@@ -95,6 +95,25 @@ export function totalen(items) {
   return { af, tegaan, verwacht: af + tegaan, n: mee.length, nAf: mee.filter(isAf).length };
 }
 
+/**
+ * The debits outside the fixed expenses, added up per shop or payee: the largest first.
+ * The name is what the bank puts in front of the first "|". An extra debit of a fixed expense goes under that expense.
+ * Debits that do not count (`eigen`) never share a group with the ones that do.
+ */
+export function winkels(overige) {
+  const groepen = new Map();
+  for (const x of overige) {
+    const naam = (x.omschrijving || '').split('|')[0].trim().replace(/\s+/g, ' ').toLowerCase();
+    const sleutel = `${x.eigen ? 'eigen' : 'mee'}:${x.gekoppeld_last_id ? `last ${x.gekoppeld_last_id}` : naam}`;
+    if (!groepen.has(sleutel)) groepen.set(sleutel, { sleutel, lastId: x.gekoppeld_last_id || null, eigen: !!x.eigen, lijst: [], bedrag: 0 });
+    const g = groepen.get(sleutel);
+    g.lijst.push(x);
+    g.bedrag = Math.round((g.bedrag - x.bedrag) * 100) / 100;
+  }
+  for (const g of groepen.values()) g.lijst.sort((a, b) => b.datum.localeCompare(a.datum) || a.bedrag - b.bedrag);
+  return [...groepen.values()].sort((a, b) => b.bedrag - a.bedrag || a.sleutel.localeCompare(b.sleutel));
+}
+
 /** By which rule a debit ended up with this fixed expense. Same order as lib/automatch.js. */
 export function matchRegel(i) {
   if (!i.tx) return null;

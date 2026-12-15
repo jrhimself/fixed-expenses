@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { verwachtDatum, uiItem, totalen, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan, sorteer } from '../public/logica.js';
+import { verwachtDatum, uiItem, totalen, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan, sorteer, winkels } from '../public/logica.js';
 
 const periode = { id: 11, start_datum: '2026-11-25', eind_datum: '2026-12-24' };
 const VANDAAG = '2026-12-07';
@@ -190,5 +190,34 @@ describe('periodeVan and sorteer', () => {
       { datum: '2026-12-01', bedrag: 50, naam: 'c' },
     ]);
     expect(r.map((i) => i.naam)).toEqual(['a', 'c', 'b']);
+  });
+});
+
+describe('winkels', () => {
+  const x = (id, datum, bedrag, omschrijving, extra = {}) => ({ id, datum, bedrag, omschrijving, gekoppeld_last_id: null, eigen: false, ...extra });
+  it('adds up per name, the largest first and the newest line on top', () => {
+    const r = winkels([x(1, '2026-12-01', -48.17, 'Supermarkt De Linde | 14:54'), x(2, '2026-12-07', -61.42, 'SUPERMARKT  De Linde | 09:12'), x(3, '2026-12-03', -89.95, 'Schoenenhuis Stap')]);
+    expect(r.map((g) => [g.bedrag, g.lijst.map((t) => t.id)])).toEqual([
+      [109.59, [2, 1]],
+      [89.95, [3]],
+    ]);
+  });
+  it('puts the extra debits of a fixed expense together, whatever the bank calls them', () => {
+    const r = winkels([x(1, '2026-12-01', -8.88, 'Zorgpolis eigen risico', { gekoppeld_last_id: 7 }), x(2, '2026-12-02', -5, 'Zorgpolis', { gekoppeld_last_id: 7 }), x(3, '2026-12-02', -5, 'Zorgpolis')]);
+    expect(r.map((g) => [g.lastId, g.bedrag])).toEqual([
+      [7, 13.88],
+      [null, 5],
+    ]);
+  });
+  it('keeps what does not count apart from what does', () => {
+    const r = winkels([x(1, '2026-12-01', -10, 'Zakgeld', { eigen: true }), x(2, '2026-12-01', -4, 'Zakgeld')]);
+    expect(r.map((g) => [g.eigen, g.bedrag])).toEqual([
+      [true, 10],
+      [false, 4],
+    ]);
+  });
+  it('copes with a line without a description', () => {
+    expect(winkels([x(1, '2026-12-01', -1, ''), x(2, '2026-12-01', -2, null)])).toHaveLength(1);
+    expect(winkels([])).toEqual([]);
   });
 });

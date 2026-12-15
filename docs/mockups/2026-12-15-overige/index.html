@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Vaste Lasten · mockup Overige</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../2026-12-07-redesign/fonts/fonts.css">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="k">Mockup · 15 december 2026 · verzonnen data</p>
+    <h1>Overige uitgaven</h1>
+    <p class="intro">Elke afschrijving die niet bij een vaste last hoort, komt in <strong>Overige</strong>. Vaste lasten en Overige samen zijn dan alles wat er die maand van je rekening ging. De schermen zijn klikbaar.</p>
+  </header>
+  <section>
+    <p class="k">Vraag 1 · plek in de periode</p><h2>A of B</h2>
+    <div class="telefoons">
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a" title="A, boven"></iframe></div><figcaption><b>A · Eigen groep (aanbeveling)</b>De ring en de drie bedragen blijven de vaste lasten. Onder je salaris staat wat Overige is en wat er over is.</figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a&naar=overig" title="A, de groep"></iframe></div><figcaption><b>A · De groep onderaan de lijst</b>Zelfde rijen als Afgeschreven, met het totaal rechts.</figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=b" title="B, in de ring"></iframe></div><figcaption><b>B · Ook in de ring</b>Overige is het gestreepte stuk en staat bij de drie bedragen, in plaats van Verwacht. In een dure maand wordt dat stuk groter dan alle vaste lasten samen.</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <p class="k">Vraag 2 · de rijen</p><h2>Per uitgave of per winkel</h2>
+    <div class="telefoons">
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a&naar=overig" title="Per uitgave"></iframe></div><figcaption><b>Per uitgave (aanbeveling)</b>De nieuwste bovenaan, een tik opent hem.</figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a&r=winkel&naar=overig" title="Per winkel"></iframe></div><figcaption><b>Per winkel</b>Opgeteld per naam, de grootste bovenaan.</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <p class="k">Vraag 3 · eigen spaarrekening</p><h2>Geld dat je naar jezelf overmaakt</h2>
+    <div class="telefoons">
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a&blad=1" title="Een uitgave"></iframe></div><figcaption><b>Apart (aanbeveling)</b>Op een regel kies je één keer "Telt niet mee". Dan geldt het voor alles naar die tegenrekening, in elke periode.</figcaption></figure>
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?v=a&p=mee&naar=overig" title="Telt mee"></iframe></div><figcaption><b>Telt gewoon mee</b>Ook overboekingen naar je spaarpotten staan in Overige.</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <p class="k">Zo ook</p><h2>Inzicht</h2>
+    <div class="telefoons">
+      <figure class="tel"><div class="tel__kast"><iframe src="app.html?s=inzicht" title="Inzicht"></iframe></div><figcaption><b>Per periode en per categorie</b>Overige staat bovenop elke staaf en als laatste categorie.</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <p class="k">Computer · 1280 × 800</p><h2>Variant A</h2>
+    <figure class="computer"><div class="computer__kast"><div class="computer__balk"><i></i><i></i><i></i></div><div class="computer__venster"><iframe src="app.html?v=a" title="Computer"></iframe></div></div></figure>
+  </section>
+  <section>
+    <p class="k">Keuze</p><h2>Vragen</h2>
+    <ol class="vragen">
+      <li><h3>Plek in de periode</h3><p>A · Eigen groep (aanbeveling), of B · Ook in de ring.</p></li>
+      <li><h3>De rijen</h3><p>Per uitgave (aanbeveling), of per winkel.</p></li>
+      <li><h3>Eigen spaarrekening</h3><p>Apart, telt niet mee (aanbeveling), of telt gewoon mee.</p></li>
+    </ol>
+  </section>
+</main>
+<script>
+  const pas = () => { for (const v of document.querySelectorAll('.computer__venster')) v.firstElementChild.style.transform = `scale(${v.clientWidth / 1280})` }
+  addEventListener('resize', pas); pas()
+</script>
+</body>
+</html>

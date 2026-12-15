@@ -2,6 +2,22 @@
 
 Keuzes van de eigenaar over deze app, met de datum. Nieuwste bovenaan.
 
+## 2026-12-15: Overige, alle uitgaven buiten de vaste lasten
+
+Mockup: [`docs/mockups/2026-12-15-overige/`](mockups/2026-12-15-overige/README.md). Die blijft staan als maatstaf.
+
+| Vraag | Keuze |
+| --- | --- |
+| Waar staat het | **A · Eigen groep.** De ring en de drie bedragen blijven over de vaste lasten gaan. Overige is een groep in de lijst met een totaal, en een regel onder het salaris met wat er overblijft. |
+| Wat is een rij | **Per winkel of ontvanger**, opgeteld, het grootste bedrag eerst. Tikken toont de losse uitgaven. |
+| Geld naar een eigen spaarpot | **Apart, telt niet mee.** Eén keer aanwijzen; geldt voor alles naar die tegenrekening, in elke periode. Het blijft zichtbaar achter een eigen rij. |
+
+Wat daarmee ook vastligt:
+
+- Overige is elke afschrijving die niet bij een vaste last telt, ook een genegeerde regel en een tweede afschrijving van
+  dezelfde vaste last. Vaste lasten en Overige zijn samen alles wat van de rekening ging.
+- Geld dat binnenkomt, ook een terugbetaling, telt niet mee in Overige.
+
 ## 2026-12-07: terug naar Cloudflare, aanmelden met Cloudflare Access
 
 | Vraag | Keuze |

@@ -5,6 +5,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.4.0] - 2026-12-15
+
+### Added
+
+- **Other**: everything that went out besides the fixed expenses, so a period shows all of your spending. A group in the list of the period adds it up per shop or payee, the largest first; tap one for its debits, to make it a fixed expense, or to leave it out. Under the totals a line says what is left of the salary after both. The ring and the three amounts stay about the fixed expenses.
+- It holds every debit that is not counted with a fixed expense: also a line that was ignored as a candidate, and a second debit of the same fixed expense. Together with the fixed expenses it adds up to everything that left the account. Money that came in is not part of it.
+- **Does not count**: for money to an account or savings pot of your own. It holds for everything to that counter account, in every period; it stays visible behind one row, and is no longer offered as a new fixed expense.
+- Insight shows it on top of the bars, as a tile and as the last row of where it goes. A year without statement lines looks as before.
+
+### Changed
+
+- Reading a statement keeps the new lines of something you ignored earlier, still ignored and never matched. Before, they were dropped, and would be missing from Other. Reading an older statement again adds what was dropped.
+
+### Fixed
+
+- Two equal payments on one day (same amount, same description) are both read. Before, the second was taken for a line that was already there.
+- A statement line that matching again had moved to another period is no longer read a second time.
+- The two modules that `app.js` loads carry the version in their address as well. A browser that still had an old one in its cache could not start the new app.
+
+---
+
 ## [2.3.0] - 2026-12-15
 
 ### Changed

@@ -160,6 +160,11 @@ for (const jaar of [JAAR - 1, JAAR]) {
     [3, 11, 19].forEach((dag, j) => regel(plusDagen(p.start_datum, dag), -BOODSCHAPPEN[(n * 3 + j) % BOODSCHAPPEN.length], 'Supermarkt De Linde'));
     [8, 22].forEach((dag, j) => regel(plusDagen(p.start_datum, dag), -TANKEN[(n * 2 + j) % TANKEN.length], 'Tankstation De Kruising'));
     if (n % 3 === 0) regel(plusDagen(p.start_datum, 14), -23.5, 'Betaalverzoek etentje');
+    // money to savings pots of your own: one account, several names; marked as "does not count" below
+    regel(plusDagen(p.start_datum, 5), -150, 'Spaarpot vakantie | naar: Spaarpot vakantie', rekening(25));
+    regel(plusDagen(p.start_datum, 6), -10, 'Zakgeld | naar: Zakgeld', rekening(25));
+    // a second debit of the same expense in one period: the own risk of the health insurance
+    if (isNu || n % 5 === 0) regel(plusDagen(p.start_datum, 10), -86.4, 'Zorgpolis Zuid eigen risico', rekening(5));
     // new subscriptions that are not in the list yet: the app offers them as a candidate
     if (isNu || isVorig) regel(verwachtDatum(p, 4), -10.99, 'Disney Plus', rekening(23));
     if (n >= periodes.indexOf(huidig) - 2 && n <= periodes.indexOf(huidig)) regel(verwachtDatum(p, 26), -8.95, 'Fietsverzekering Tweewieler', rekening(24));
@@ -174,6 +179,7 @@ const nieuw = regels.filter((r) => r.datum > gelezenTm && r.datum <= vandaag).so
 const uitkomst = await api('/import/opslaan', 'POST', { transacties: gelezen });
 
 // ---------- Details ----------
+await api('/instellingen/eigen-rekeningen', 'PUT', { rekeningen: [rekening(25)], aan: true });
 for (const p of periodes) {
   if (p.start_datum > vandaag) continue;
   await api(`/periodes/${p.id}`, 'PUT', {
