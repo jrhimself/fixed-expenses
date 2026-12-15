@@ -87,6 +87,7 @@ The list is divided into groups:
 | **Waiting for a statement** | The day has passed, but your last statement does not reach that far yet |
 | **Still to come** | The day is still ahead |
 | **Debited** | Found in your statement, or checked off by you |
+| **Other** | Everything else that left your account, added up per shop or payee |
 | **Skipped** | Does not count this period |
 | **Switched off** | Does not belong to this period |
 
@@ -102,6 +103,14 @@ With the keyboard: `↑` `↓` picks a row, `space` checks off, `enter` opens th
 `I` reads a statement.
 
 Nearly everything can be taken back: after an action **Undo** stays at the bottom for a few seconds.
+
+### Other
+
+Under **Other** is every debit that does not belong to a fixed expense, the largest amount first. Tap a row for the
+separate payments, or to make it a fixed expense.
+
+Does money go to a savings account or savings pot of your own? Tap that row and choose **Does not count**. Once is
+enough: it holds for everything to that counter account, in every period.
 
 ### Another amount
 

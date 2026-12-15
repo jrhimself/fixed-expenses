@@ -87,6 +87,7 @@ Die Liste ist in Gruppen geteilt:
 | **Wartet auf Auszug** | Der Tag ist vorbei, aber dein letzter Auszug reicht noch nicht so weit |
 | **Kommt noch** | Der Tag kommt noch |
 | **Abgebucht** | Im Auszug gefunden oder selbst abgehakt |
+| **Sonstiges** | Alles, was sonst von deinem Konto abging, je Geschäft oder Empfänger addiert |
 | **Übersprungen** | Zählt in diesem Zeitraum nicht mit |
 | **Ausgeschaltet** | Gehört nicht zu diesem Zeitraum |
 
@@ -102,6 +103,14 @@ Mit der Tastatur: `↑` `↓` wählt eine Zeile, die `Leertaste` hakt ab, `Enter
 und `I` liest einen Auszug.
 
 Fast alles lässt sich zurücknehmen: nach einer Handlung steht unten ein paar Sekunden lang **Rückgängig**.
+
+### Sonstiges
+
+Unter **Sonstiges** steht jede Ausgabe, die nicht zu den Fixkosten gehört, der größte Betrag zuerst. Tippe auf eine
+Zeile, um die einzelnen Ausgaben zu sehen oder um Fixkosten daraus zu machen.
+
+Geht Geld auf ein eigenes Sparkonto oder Sparziel? Tippe auf diese Zeile und wähle **Zählt nicht mit**. Einmal genügt:
+es gilt für alles auf dieses Gegenkonto, in jedem Zeitraum.
 
 ### Ein anderer Betrag
 

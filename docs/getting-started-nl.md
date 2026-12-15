@@ -86,6 +86,7 @@ De lijst is verdeeld in groepen:
 | **Wacht op afschrift** | De dag is geweest, maar je laatste afschrift loopt nog niet zo ver |
 | **Komt nog** | De dag moet nog komen |
 | **Afgeschreven** | Gevonden in je afschrift, of zelf afgevinkt |
+| **Overige** | Alles wat verder van je rekening ging, opgeteld per winkel of ontvanger |
 | **Overgeslagen** | Telt deze periode niet mee |
 | **Staat uit** | Hoort niet bij deze periode |
 
@@ -101,6 +102,14 @@ Met het toetsenbord: `↑` `↓` kiest een rij, `spatie` vinkt af, `enter` opent
 `I` leest een afschrift.
 
 Bijna alles kun je terugdraaien: na een handeling staat onderaan een paar tellen **Ongedaan maken**.
+
+### Overige
+
+Onder **Overige** staat elke uitgave die niet bij een vaste last hoort, het grootste bedrag eerst. Tik op een rij voor de
+losse uitgaven, of om er een vaste last van te maken.
+
+Gaat er geld naar een eigen spaarrekening of spaarpot? Tik op die rij en kies **Telt niet mee**. Dat hoeft maar één
+keer: het geldt voor alles naar die tegenrekening, in elke periode.
 
 ### Een ander bedrag
 
