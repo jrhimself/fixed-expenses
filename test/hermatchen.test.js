@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { D1Database } from '../lib/d1-sqlite.js';
 import { onRequest } from '../functions/api/[[route]].js';
 
-// Vite does not know node:sqlite as a built-in module and fails to import it; Node hands it over directly.
-const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+// Loaded past Vite, which does not know node:sqlite as a built-in module.
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 
 // Re-matching runs the real route on an in-memory SQLite database. Every name, account and amount is made up.
 const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
@@ -20,17 +21,24 @@ const afschrijving = (datum, periodeId, { gekoppeld = null } = {}) =>
     'INSERT INTO bank_transacties (datum, bedrag, omschrijving, tegenrekening, periode_id, gekoppeld_last_id) VALUES (?, ?, ?, ?, ?, ?)',
     datum, -30, 'Incasso Sportschool Voorbeeld', IBAN, periodeId, gekoppeld,
   );
+// What checking off by hand stores: a line of its own, not one of a statement.
+const vinkje = (datum, periodeId) =>
+  voeg(
+    "INSERT INTO bank_transacties (datum, bedrag, omschrijving, tegenrekening, periode_id, gekoppeld_last_id, handmatig_gekoppeld) VALUES (?, ?, ?, '', ?, ?, 1)",
+    datum, -30, 'Handmatig gemarkeerd: Sportschool', periodeId, last,
+  );
 const waar = (id) => {
   const r = db.prepare('SELECT periode_id, gekoppeld_last_id FROM bank_transacties WHERE id=?').get(id);
   return { periode: r.periode_id, last: r.gekoppeld_last_id };
 };
 
-async function post(pad) {
-  const request = new Request(`http://localhost/api${pad}`, { method: 'POST' });
+async function api(method, pad) {
+  const request = new Request(`http://localhost/api${pad}`, { method });
   const r = await onRequest({ request, env: { DB: new D1Database(db) }, selfHosted: true });
   expect(r.status, pad).toBe(200);
   return r.json();
 }
+const post = (pad) => api('POST', pad);
 
 // Both ways of re-matching: everything from a period on, and one fixed expense from a period on.
 const routes = [
@@ -80,13 +88,21 @@ describe.each(routes)('a debit in the last days before a period, %s', (_, route)
     expect(waar(vroeg)).toEqual({ periode: P2, last });
   });
 
-  it('moves forward when its own period was checked off by hand', async () => {
-    voeg(
-      "INSERT INTO bank_transacties (datum, bedrag, omschrijving, tegenrekening, periode_id, gekoppeld_last_id, handmatig_gekoppeld) VALUES (?, ?, ?, '', ?, ?, 1)",
-      '2026-07-01', -30, 'Handmatig gemarkeerd: Sportschool', P1, last,
-    );
+  it('stays in its own period when that was only checked off by hand: the mark and the debit are one payment', async () => {
+    vinkje('2026-07-01', P1);
+    const laat = afschrijving('2026-07-22', P1);
+    await post(route(P1));
+    expect(waar(laat)).toEqual({ periode: P1, last });
+    expect((await api('GET', `/periodes/${P1}/overzicht`)).overige).toEqual([]);
+    expect((await api('GET', `/periodes/${P2}/overzicht`)).overzicht[0].betaling).toBeNull();
+  });
+
+  it('moves forward when its own period has a check mark and its own debit as well', async () => {
+    vinkje('2026-06-25', P1);
+    const eigen = afschrijving('2026-06-26', P1);
     const vroeg = afschrijving('2026-07-24', P1);
     await post(route(P1));
+    expect(waar(eigen)).toEqual({ periode: P1, last });
     expect(waar(vroeg)).toEqual({ periode: P2, last });
   });
 

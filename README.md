@@ -30,6 +30,7 @@ New to Fixed Expenses? The getting started guides walk you through setting up yo
 - **Groups that say what to do** — Needs attention, waiting for a statement, still to come, debited, skipped, switched off
 - **Gestures** — Swipe a row right to check it off, left for more; drag along the ring or the year strip; drop a CSV on the window
 - **Undo** — Nearly every action can be taken back for a few seconds
+- **Other** — Everything that went out besides the fixed expenses, per shop or payee, so a period shows all of your spending; money to your own savings can be left out
 - **Search everything** — One box (`/` or `Ctrl+K`) for fixed expenses, periods, commands and statement lines
 - **Bank import** — CSV import from ING, ABN AMRO, Rabobank and Sparkasse with automatic format detection; lines already read are skipped
 - **Auto-matching** — Debits are matched on description pattern, counter account (IBAN), name, or amount around the expected day

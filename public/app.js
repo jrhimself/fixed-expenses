@@ -1,10 +1,10 @@
 // Vaste Lasten: the screens. A plain ES module, no build step.
 // The rules and sums are in logica.js (tested), the words in i18n.js, the looks in style.css.
 // ?stil=1 turns all motion off, like prefers-reduced-motion. ?s=inzicht|instellingen opens on that screen.
-import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js';
-import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js';
+import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, winkels, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js?v=2.4.1';
+import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js?v=2.4.1';
 
-const VERSIE = '2.2.2';
+const VERSIE = '2.4.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);
@@ -23,11 +23,14 @@ const S = {
   auth: { enabled: false },
   pid: null, // the period on screen
   jaren: new Map(), // year -> rows of every period of that year (uiItem)
-  per: new Map(), // period id -> { items, los, kand }: the full picture of one period
+  overig: new Map(), // period id -> { bedrag, n }: the debits outside the fixed expenses, for every period of those years
+  per: new Map(), // period id -> { items, los, kand, overig }: the full picture of one period
   tm: null, // date of the newest statement line
   maat: 'tegaan',
   alles: false,
   uit: false,
+  overigAlles: false,
+  overigEigen: false,
   focus: null,
   segs: [],
   inzichtPid: null,
@@ -100,9 +103,11 @@ function items(pid) {
 const item = (pid, id) => items(pid).find((i) => i.id === id) || null;
 const losVan = (pid) => S.per.get(pid)?.los || [];
 const kandVan = (pid) => S.per.get(pid)?.kand || [];
+const overigVan = (pid) => S.per.get(pid)?.overig || [];
+const overigSom = (pid) => S.overig.get(pid) || { bedrag: 0, n: 0 };
 // What is on screen for a period, to see whether fresh data changes anything.
 const teken = (pid) =>
-  JSON.stringify([items(pid).map((i) => [i.id, i.s, i.naam, i.bedrag, i.telt, i.datum, i.op, i.hand, i.eenmalig, i.cat]), losVan(pid).length, kandVan(pid).map((x) => x.id), S.tm]);
+  JSON.stringify([items(pid).map((i) => [i.id, i.s, i.naam, i.bedrag, i.telt, i.datum, i.op, i.hand, i.eenmalig, i.cat]), losVan(pid).length, kandVan(pid).map((x) => x.id), overigVan(pid).map((x) => [x.id, x.eigen]), overigSom(pid), S.tm]);
 
 // The year that is next in line for new periods, and whether it is time to make them.
 function volgendJaar() {
@@ -163,6 +168,7 @@ async function haalJaar(jaar) {
   const d = await api(`/periodes/jaar/${jaar}/overzicht`);
   const v = vandaag();
   S.tm = d.afschriftTm || null;
+  for (const [pid, som] of Object.entries(d.overige || {})) S.overig.set(Number(pid), som);
   return d.overzicht.map((o) => (P(o.periode_id) ? uiItem(o, P(o.periode_id), v, S.tm) : null)).filter(Boolean);
 }
 async function haalPeriode(pid) {
@@ -172,7 +178,7 @@ async function haalPeriode(pid) {
   const lijst = d.overzicht.map((o) => uiItem(o, d.periode, v, S.tm));
   // Switched off for the whole year: shown with the inactive ones, so it can be switched on from here.
   for (const l of d.jaarVerwijderd || []) lijst.push({ ...uiItem({ ...l, status: 'inactief', betaling: null }, d.periode, v, S.tm), jaarWeg: true });
-  return { items: sorteer(lijst), los: d.transacties || [], kand: kand || [] };
+  return { items: sorteer(lijst), los: d.transacties || [], kand: kand || [], overig: d.overige || [] };
 }
 // Fresh data after a change: the period on screen and every year that was already loaded.
 async function herlaad({ lasten, periodes } = {}) {
@@ -365,11 +371,16 @@ function matenHTML(tot) {
     .map(([id, naam, n]) => `<button class="maat" data-maat="${id}" aria-pressed="${S.maat === id}"><span class="k">${naam}</span><b>${euro(n)}</b></button>`)
     .join('');
 }
-// Salary and note of the period, when they were filled in.
+// Salary and note of the period, when they were filled in, and what went out besides the fixed expenses.
 function nootHTML(tot) {
   const p = P(S.pid);
   const delen = [];
   if (p.salaris_bedrag) delen.push(`${t('per.salaris', { bedrag: euro(p.salaris_bedrag) })} · ${t('per.blijft', { bedrag: euro(p.salaris_bedrag - tot.verwacht) })}`);
+  const ov = overigSom(p.id);
+  if (ov.n) {
+    const rest = p.salaris_bedrag ? t('ov.over', { bedrag: euro(p.salaris_bedrag - tot.verwacht - ov.bedrag) }) : t('ov.samen', { bedrag: euro(tot.verwacht + ov.bedrag) });
+    delen.push(`${t('blok.overig')} ${euro(ov.bedrag)} · ${rest}`);
+  }
   if (p.notities) delen.push(esc(p.notities));
   return delen.map((d) => `<p>${d}</p>`).join('');
 }
@@ -423,6 +434,27 @@ const gelezenTekst = () => (S.tm ? t('afschrift.tm', { datum: kort(S.tm) }) : t(
 const importRij = () => actieRij('kies', 'haal', t('afschrift.nieuw'), gelezenTekst() + (breed() ? ` · ${t('afschrift.sleep')}` : ''));
 const blok = (label, rechts, inhoud, accent = true) =>
   `<section class="blok"><header class="blok__kop"><h2 class="k${accent ? '' : ' k--stil'}">${label}</h2><span class="k k--stil">${rechts}</span></header><ul class="kaart">${inhoud}</ul></section>`;
+// Everything that went out besides the fixed expenses, per shop or payee. Money to an own account waits behind a row.
+const winkelNaam = (g) => (g.lastId && S.lasten.find((l) => l.id === g.lastId)?.naam) || txNaam(g.lijst[0]);
+function winkelRij(g) {
+  const op = kort(g.lijst[0].datum);
+  const onder = g.eigen ? t('ov.teltniet') : g.lastId ? t('ov.extra') : g.lijst.length === 1 ? op : t('ov.laatst', { datum: op });
+  return `<li class="rij" data-s="${g.eigen ? 'overgeslagen' : 'overig'}"><button class="rij__voor" data-winkel="${esc(g.sleutel)}"><span class="dag"><b class="keer">${g.lijst.length}×</b></span><span class="rij__tekst"><strong>${esc(winkelNaam(g))}</strong><small>${onder}</small></span><span class="rij__bedrag">${euro(g.bedrag)}</span></button></li>`;
+}
+function overigHTML() {
+  const alle = winkels(overigVan(S.pid));
+  if (!alle.length) return '';
+  const mee = alle.filter((g) => !g.eigen);
+  const eigen = alle.filter((g) => g.eigen);
+  const toon = S.overigAlles || mee.length <= 5 ? mee : mee.slice(0, 4);
+  let h = toon.map(winkelRij).join('');
+  if (toon.length < mee.length) h += actieRij('overigalles', '', t('blok.toonalle', { n: mee.length }));
+  if (eigen.length) {
+    const som = euro(eigen.reduce((s, g) => s + g.bedrag, 0));
+    h += S.overigEigen ? eigen.map(winkelRij).join('') : actieRij('overigeigen', '', t(eigen.length === 1 ? 'ov.tooneigen1' : 'ov.tooneigen', { n: eigen.length }), t('ov.tooneigen.sub', { bedrag: som }));
+  }
+  return blok(t('blok.overig'), euro(overigSom(S.pid).bedrag), h, false);
+}
 function lijstHTML(it, flits) {
   const fl = (i) => (flits?.has(i.id) ? ' rij--flits' : '');
   const rijen = (lijst) => lijst.map((i) => rijHTML(i, fl(i))).join('');
@@ -451,6 +483,7 @@ function lijstHTML(it, flits) {
     const meer = toon.length < af.length ? actieRij('alles', '', t('blok.toonalle', { n: af.length })) : '';
     h += blok(t('blok.af'), af.length, rijen(toon) + meer, false);
   }
+  h += overigHTML();
   if (over.length) h += blok(t('blok.over'), over.length, rijen(over), false);
   if (uit.length) h += blok(t('blok.uit'), uit.length, S.uit ? rijen(uit) : actieRij('uit', '', t(uit.length === 1 ? 'blok.toonuit1' : 'blok.toonuit', { n: uit.length })), false);
   return h + toetsen;
@@ -550,14 +583,15 @@ function ververs({ flits, anim, houFocus } = {}) {
     (rijen[Math.min(rijIndex, rijen.length - 1)] || rijen[0])?.focus();
   }
 }
+// Another period starts with its long groups closed again.
+const klapDicht = () => Object.assign(S, { alles: false, uit: false, overigAlles: false, overigEigen: false });
 function zetPeriode(pid, { stil } = {}) {
   const p = P(pid);
   if (!p || pid === S.pid) return;
   const anim = stil ? 'stil' : S.periodes.indexOf(p) > S.periodes.indexOf(P(S.pid)) ? 'rechts' : 'links';
   S.pid = pid;
   S.focus = null;
-  S.alles = false;
-  S.uit = false;
+  klapDicht();
   ververs({ anim });
   haalBij(pid);
 }
@@ -567,8 +601,7 @@ function toonPeriode(pid) {
   if (S.scherm === 'periode') return zetPeriode(pid);
   if (pid !== S.pid) {
     S.pid = pid;
-    S.alles = false;
-    S.uit = false;
+    klapDicht();
     haalBij(pid);
   }
   ga('periode');
@@ -1235,6 +1268,51 @@ async function hermatchAlles() {
   });
 }
 
+// ---------- Overige: een winkel of ontvanger in deze periode ----------
+const winkelVan = (sleutel) => winkels(overigVan(S.pid)).find((g) => g.sleutel === sleutel) || null;
+const rekeningenVan = (g) => [...new Set(g.lijst.map((x) => (x.tegenrekening || '').replace(/\s/g, '')).filter(Boolean))];
+// One counter account can have several names (savings pots, a payment service): say which ones change along.
+function ookVan(g) {
+  const mijn = new Set(rekeningenVan(g));
+  const namen = [...new Set(winkels(overigVan(S.pid)).filter((x) => x.sleutel !== g.sleutel && rekeningenVan(x).some((r) => mijn.has(r))).map(winkelNaam))].filter((n) => n !== winkelNaam(g));
+  if (!namen.length) return '';
+  return ` ${t('ov.ook', { namen: esc(namen.slice(0, 3).join(', ')) + (namen.length > 3 ? ` +${namen.length - 3}` : '') })}`;
+}
+function bladWinkel(sleutel) {
+  const g = winkelVan(sleutel);
+  if (!g) return;
+  const n = g.lijst.length;
+  const sub = g.eigen ? t('ov.teltniet') : g.lastId ? t('ov.extra.sub') : t('tx.los');
+  const regels = g.lijst
+    .map((x) => {
+      const meer = [esc((x.omschrijving || '').trim()), esc(x.tegenrekening || '')].filter(Boolean).join('<br>');
+      return `<li><div class="tx"><strong>${metDag(x.datum)}</strong><b>${euro(Math.abs(x.bedrag))}</b><small class="tx__breed">${meer}</small></div></li>`;
+    })
+    .join('');
+  const s = `data-sleutel="${esc(g.sleutel)}"`;
+  let acties = '';
+  if (g.lastId) {
+    if (item(S.pid, g.lastId)) acties += actie('info', t('ov.openlast'), '', `data-doe="open" data-id="${g.lastId}"`);
+  } else if (!g.eigen) acties += actie('plus', t('ov.maak'), t('ov.maak.sub'), `data-act="overigvast" ${s}`);
+  // Without a counter account (a card payment) there is nothing to recognise an own account by.
+  if (rekeningenVan(g).length) {
+    acties += g.eigen
+      ? actie('terug', t('ov.teltmee'), t('ov.rekening') + ookVan(g), `data-act="overigmee" ${s}`)
+      : actie('sla', t('ov.teltniet'), `${t('ov.teltniet.sub')} ${t('ov.rekening')}${ookVan(g)}`, `data-act="overigniet" ${s}`);
+  }
+  openBlad(`${bladKop(`${t('blok.overig')} · ${t(n === 1 ? 'ov.tel1' : 'ov.tel', { n })}`, esc(winkelNaam(g)), sub)}
+    <div class="bedragregel"><span class="groot">${grootHTML(g.bedrag)}</span><span>${t('ov.periode')}</span></div>
+    <ul class="kaart" style="margin-top:18px">${regels}</ul>
+    ${acties ? `<h3 class="k k--stil">${t('blad.acties')}</h3><ul class="kaart">${acties}</ul>` : ''}`);
+}
+// Does money to this counter account count as spent? Holds in every period.
+function zetEigen(sleutel, aan) {
+  const g = winkelVan(sleutel);
+  if (!g) return;
+  const zet = (w) => put('/instellingen/eigen-rekeningen', { rekeningen: rekeningenVan(g), aan: w });
+  return voer({ werk: () => zet(aan), terug: () => zet(!aan), tekst: t(aan ? 'ov.meld.niet' : 'meld.teltmee', { naam: winkelNaam(g) }) });
+}
+
 // ---------- een losse transactie bekijken (uit het zoeken) ----------
 function bladTransactie(x) {
   const p = P(x.periode_id);
@@ -1247,6 +1325,8 @@ function bladTransactie(x) {
 }
 
 // ---------- Inzicht ----------
+// The choice of the row "Overige": not its name, because a category of the fixed expenses can be called that too.
+const OVERIG = '|overig';
 function inzichtHTML() {
   const p = P(S.inzichtPid) || P(S.pid);
   if (!p) return `<section class="pagina"><div class="kaart"><p class="leeg">${t('leeg.periodes')}</p></div></section>`;
@@ -1255,10 +1335,12 @@ function inzichtHTML() {
   const alle = S.jaren.get(jaar) || [];
   const rijen = jp.map((x) => {
     const it = alle.filter((i) => i.periode_id === x.id);
-    return { p: x, it, t: totalen(it) };
+    return { p: x, it, t: totalen(it), ov: overigSom(x.id) };
   });
-  const max = Math.max(1, ...rijen.map((r) => r.t.verwacht));
+  const max = Math.max(1, ...rijen.map((r) => r.t.verwacht + r.ov.bedrag));
   const totaal = rijen.reduce((s, r) => s + r.t.verwacht, 0);
+  // A year without statements has nothing but the fixed expenses: then nothing is added.
+  const totaalOverig = rijen.reduce((s, r) => s + r.ov.bedrag, 0);
   const sel = rijen.find((r) => r.p.id === p.id) || rijen[0];
   const cats = new Map();
   for (const i of sel.it.filter(teltMee)) {
@@ -1269,6 +1351,8 @@ function inzichtHTML() {
     cats.set(naam, c);
   }
   const cl = [...cats.values()].sort((a, b) => b.bedrag - a.bedrag);
+  const samen = sel.t.verwacht + sel.ov.bedrag;
+  const overigGekozen = S.cat === OVERIG;
   const sterkte = (k) => [1, 0.72, 0.52, 0.38, 0.28, 0.2, 0.14][Math.min(k, 6)];
   const veranderd = [...new Set(alle.map((i) => i.id))]
     .map((id) => {
@@ -1285,32 +1369,36 @@ function inzichtHTML() {
   const kop = jaren.length > 1 ? `<div class="pagina__jaar">${jaarKnop(jaren[ji - 1], 'links', t('inz.vorigjaar'))}<h1>${jaar}</h1>${jaarKnop(jaren[ji + 1], 'rechts', t('inz.volgendjaar'))}</div>` : `<h1>${jaar}</h1>`;
   const teken2 = (n) => `${n >= 0 ? '+' : '−'} ${euro(Math.abs(n))}`;
   return `<section class="pagina">
-    <header class="pagina__kop"><div><p class="k">${t('nav.inzicht')}</p>${kop}</div><p class="k k--stil">${t('inz.ditjaar', { bedrag: euro(totaal) })}</p></header>
+    <header class="pagina__kop"><div><p class="k">${t('nav.inzicht')}</p>${kop}</div><p class="k k--stil">${totaalOverig ? t('inz.ditjaar.overig', { vast: euroHeel(totaal), overig: euroHeel(totaalOverig) }) : t('inz.ditjaar', { bedrag: euro(totaal) })}</p></header>
     <section class="blok">
-      <header class="blok__kop"><h2 class="k">${t('inz.perperiode')}</h2><span class="k k--stil">${t('inz.gevuld')}</span></header>
+      <header class="blok__kop"><h2 class="k">${t('inz.perperiode')}</h2><span class="k k--stil">${t(totaalOverig ? 'inz.bovenop' : 'inz.gevuld')}</span></header>
       <div class="kaart"><div class="staven" id="staven" style="--n:${jp.length}">${rijen
         .map(
           (r) =>
-            `<button class="staaf" data-staaf="${r.p.id}" aria-pressed="${r.p.id === sel.p.id}" aria-label="${pLabel(r.p)}: ${euro(r.t.verwacht)}"><span class="staaf__baan"><i style="--h:${((r.t.verwacht / max) * 100).toFixed(1)};--deel:${(r.t.verwacht ? r.t.af / r.t.verwacht : 0).toFixed(3)}"></i></span><span>${maanden()[dt(r.p.start_datum).getMonth()][0]}</span></button>`,
+            `<button class="staaf" data-staaf="${r.p.id}" aria-pressed="${r.p.id === sel.p.id}" aria-label="${pLabel(r.p)}: ${euro(r.t.verwacht)}${r.ov.n ? `, ${t('blok.overig')} ${euro(r.ov.bedrag)}` : ''}"><span class="staaf__baan">${r.ov.bedrag ? `<em style="--h:${((r.ov.bedrag / max) * 100).toFixed(1)}"></em>` : ''}<i style="--h:${((r.t.verwacht / max) * 100).toFixed(1)};--deel:${(r.t.verwacht ? r.t.af / r.t.verwacht : 0).toFixed(3)}"></i></span><span>${maanden()[dt(r.p.start_datum).getMonth()][0]}</span></button>`,
         )
         .join('')}</div></div>
       <div class="tegels">
-        <div class="tegel"><b>${euroHeel(sel.t.verwacht)}</b><span>${t('maat.verwacht')}<br>${pNaam(sel.p)}</span></div>
-        <div class="tegel"><b>${euroHeel(sel.t.af)}</b><span>${t('maat.af')}<br>${t('maat.nvan', { k: sel.t.nAf, n: sel.t.n })}</span></div>
+        <div class="tegel"><b>${euroHeel(sel.t.verwacht)}</b><span>${t('maat.verwacht')}<br>${totaalOverig ? t('app.naam') : pNaam(sel.p)}</span></div>
+        ${
+          totaalOverig
+            ? `<div class="tegel"><b>${euroHeel(sel.ov.bedrag)}</b><span>${t('blok.overig')}<br>${t(sel.ov.n === 1 ? 'ov.tel1' : 'ov.tel', { n: sel.ov.n })}</span></div>`
+            : `<div class="tegel"><b>${euroHeel(sel.t.af)}</b><span>${t('maat.af')}<br>${t('maat.nvan', { k: sel.t.nAf, n: sel.t.n })}</span></div>`
+        }
         <button class="tegel" data-act="naarperiode"><b class="${sel.t.tegaan ? 'let' : ''}">${euroHeel(sel.t.tegaan)}</b><span>${t('maat.tegaan')}<br>${t('inz.open')} ›</span></button>
       </div>
     </section>
     <section class="blok">
       <header class="blok__kop"><h2 class="k">${t('inz.waarheen')}</h2><span class="k k--stil">${pLabel(sel.p)}</span></header>
       <div class="kaart">${
-        cl.length
-          ? `<div class="verdeling" aria-hidden="true">${cl.map((c, k) => `<span class="${S.cat === c.naam ? 'is-gekozen' : ''}" style="--w:${Math.max(c.bedrag, 0.01).toFixed(2)};--o:${sterkte(k)}"></span>`).join('')}</div>
+        cl.length || sel.ov.n
+          ? `<div class="verdeling" aria-hidden="true">${cl.map((c, k) => `<span class="${S.cat === c.naam ? 'is-gekozen' : ''}" style="--w:${Math.max(c.bedrag, 0.01).toFixed(2)};--o:${sterkte(k)}"></span>`).join('')}${sel.ov.bedrag ? `<span class="${overigGekozen ? 'is-gekozen' : 'verdeling__overig'}" style="--w:${sel.ov.bedrag.toFixed(2)}"></span>` : ''}</div>
           ${cl
             .map(
               (c, k) =>
-                `<button class="catrij" data-cat="${esc(c.naam)}" aria-pressed="${S.cat === c.naam}" style="--o:${sterkte(k)}"><i></i><strong>${esc(c.naam)}<small>${c.n}</small></strong><b>${euro(c.bedrag)}</b><em>${sel.t.verwacht ? Math.round((c.bedrag / sel.t.verwacht) * 100) : 0}%</em></button>`,
+                `<button class="catrij" data-cat="${esc(c.naam)}" aria-pressed="${S.cat === c.naam}" style="--o:${sterkte(k)}"><i></i><strong>${esc(c.naam)}<small>${c.n}</small></strong><b>${euro(c.bedrag)}</b><em>${samen ? Math.round((c.bedrag / samen) * 100) : 0}%</em></button>`,
             )
-            .join('')}`
+            .join('')}${sel.ov.n ? `<button class="catrij catrij--overig" data-cat="${OVERIG}" aria-pressed="${overigGekozen}"><i></i><strong>${t('blok.overig')}<small>${sel.ov.n}</small></strong><b>${euro(sel.ov.bedrag)}</b><em>${samen ? Math.round((sel.ov.bedrag / samen) * 100) : 0}%</em></button>` : ''}`
           : `<p class="leeg">${t('leeg.periode')}</p>`
       }</div>
     </section>
@@ -1810,6 +1898,17 @@ const ACT = {
     S.uit = true;
     ververs();
   },
+  overigalles: () => {
+    S.overigAlles = true;
+    ververs();
+  },
+  overigeigen: () => {
+    S.overigEigen = true;
+    ververs();
+  },
+  overigvast: (el) => bladFormulier({ tx: winkelVan(el.dataset.sleutel)?.lijst[0] }),
+  overigniet: (el) => zetEigen(el.dataset.sleutel, true),
+  overigmee: (el) => zetEigen(el.dataset.sleutel, false),
   midden: () => {
     if (S.focus) return bladLast(S.focus);
     S.maat = { tegaan: 'af', af: 'verwacht', verwacht: 'tegaan' }[S.maat];
@@ -1918,6 +2017,7 @@ document.addEventListener('click', (e) => {
     sluitRijen();
     return bladLast(Number(el.dataset.open));
   }
+  if ((el = doel('[data-winkel]'))) return bladWinkel(el.dataset.winkel);
   if ((el = doel('.jaar__p'))) return zetPeriode(Number(el.dataset.pid));
   if ((el = doel('[data-maat]'))) {
     S.maat = el.dataset.maat;

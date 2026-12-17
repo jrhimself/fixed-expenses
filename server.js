@@ -3,7 +3,6 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import fs from 'fs';
-// Mimics the Cloudflare D1 API so the existing route handler works unchanged.
 import { D1Database } from './lib/d1-sqlite.js';
 
 // Load .env file if present (no external dependency needed)

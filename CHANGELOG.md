@@ -5,15 +5,50 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
-## [2.2.2] - 2026-12-15
+## [2.4.1] - 2026-12-17
 
 ### Fixed
 
-- Re-matching no longer takes a late payment away from its own period. A debit from the last days before a period that matched a fixed expense was moved into that next period whenever its date lay near the expected day, even when the period it falls in had no other payment for that expense: that period then showed the expense as open. Now such a debit only moves forward when its own period does not need it: that period already has another payment for the expense (a debit or a check mark), or skips it, or has it switched off. An early payment, made a few days before the period it belongs to while the previous period was already paid, still moves along. This holds for "Re-match" of a whole period and for looking up one expense again.
+- Matching again no longer takes a late payment away from its own period. A debit from the last days before a period was moved into that next period whenever it matched a fixed expense and its date lay near the expected day, even when the period it falls in had no other payment for that expense: that period then showed the expense as open. Now it only moves forward when its own period does not need it: that period already has another debit for the expense, or skips it, or has it switched off. An early payment, made a few days before the period it belongs to while the period before was already paid, still moves along. This holds for matching a whole period again and for looking up one expense again.
+- A check mark set by hand does not count as that other debit: the first real debit that comes in is the same payment, as it is in Other.
+
+---
+
+## [2.4.0] - 2026-12-15
+
+### Added
+
+- **Other**: everything that went out besides the fixed expenses, so a period shows all of your spending. A group in the list of the period adds it up per shop or payee, the largest first; tap one for its debits, to make it a fixed expense, or to leave it out. Under the totals a line says what is left of the salary after both. The ring and the three amounts stay about the fixed expenses.
+- It holds every debit that is not counted with a fixed expense: also a line that was ignored as a candidate, and a second debit of the same fixed expense. Together with the fixed expenses it adds up to everything that left the account. Money that came in is not part of it.
+- **Does not count**: for money to an account or savings pot of your own. It holds for everything to that counter account, in every period; it stays visible behind one row, and is no longer offered as a new fixed expense.
+- Insight shows it on top of the bars, as a tile and as the last row of where it goes. A year without statement lines looks as before.
 
 ### Changed
 
-- The SQLite stand-in for D1 that the local server uses moved to `lib/d1-sqlite.js`, so the tests run the re-matching routes on a real database.
+- Reading a statement keeps the new lines of something you ignored earlier, still ignored and never matched. Before, they were dropped, and would be missing from Other. Reading an older statement again adds what was dropped.
+
+### Fixed
+
+- Two equal payments on one day (same amount, same description) are both read. Before, the second was taken for a line that was already there.
+- A statement line that matching again had moved to another period is no longer read a second time.
+- The two modules that `app.js` loads carry the version in their address as well. A browser that still had an old one in its cache could not start the new app.
+
+---
+
+## [2.3.0] - 2026-12-15
+
+### Changed
+
+- A change made from a period on (a new amount, switching off, a remembered counter account, an edit) now also holds in the later years that already have periods, as long as such a year still had the old value. Before, it stopped at the end of the year: a year whose periods were made early kept the old amount for good. A value a later year has of its own stays, and so does an expense that is switched off there. A value for the start of a year, such as switching a new expense off in earlier years, stays in that year.
+
+### Fixed
+
+- "Fill in the missing ones" for a year also repairs the periods an older version made on a server east of Greenwich: they ended one day early, and that day belonged to no period. Each gets its full length back, unless another period already holds that day. The ids stay, so the transactions stay with their period.
+- A change from a period on, saved on top of a row that left a field empty, no longer empties the category, counter account or description pattern from that period on.
+
+### Internal
+
+- Period dates are worked out on calendar days alone (`lib/periodes.js`), and a change to a year is taken along into later years in `lib/jaren.js`, both with tests. The D1 stand-in of the local server moved to `lib/d1-sqlite.js`, so the tests run the API on a real SQLite database.
 
 ---
 
