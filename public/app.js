@@ -1,10 +1,10 @@
 // Vaste Lasten: the screens. A plain ES module, no build step.
 // The rules and sums are in logica.js (tested), the words in i18n.js, the looks in style.css.
 // ?stil=1 turns all motion off, like prefers-reduced-motion. ?s=inzicht|instellingen opens on that screen.
-import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, winkels, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js?v=2.4.0';
-import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js?v=2.4.0';
+import { iso, dt, dagenTussen, plusDagen, isAf, isOpen, teltMee, uiItem, sorteer, totalen, winkels, matchRegel, reeks, laatsteWijziging, leesBedrag, periodeVan } from './logica.js?v=2.4.1';
+import { t, taal, zetTaal, TALEN, maanden, weekdagen, locale } from './i18n.js?v=2.4.1';
 
-const VERSIE = '2.4.0';
+const VERSIE = '2.4.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const q = new URLSearchParams(location.search);

@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versio
 
 ---
 
+## [2.4.1] - 2026-12-17
+
+### Fixed
+
+- Matching again no longer takes a late payment away from its own period. A debit from the last days before a period was moved into that next period whenever it matched a fixed expense and its date lay near the expected day, even when the period it falls in had no other payment for that expense: that period then showed the expense as open. Now it only moves forward when its own period does not need it: that period already has another debit for the expense, or skips it, or has it switched off. An early payment, made a few days before the period it belongs to while the period before was already paid, still moves along. This holds for matching a whole period again and for looking up one expense again.
+- A check mark set by hand does not count as that other debit: the first real debit that comes in is the same payment, as it is in Other.
+
+---
+
 ## [2.4.0] - 2026-12-15
 
 ### Added
