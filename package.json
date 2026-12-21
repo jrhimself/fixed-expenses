@@ -1,6 +1,6 @@
 {
   "name": "vaste-lasten",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Fixed Expenses — personal finance app for tracking recurring costs",
   "type": "module",
   "engines": {
